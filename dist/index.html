@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>VIVEK — Cinematographer Portfolio</title>
+  <meta name="description" content="Cinematographer & Director of Photography Portfolio." />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script type="module" crossorigin src="/assets/index-kPFrV5Gn.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-B1xzeFTl.css">
+</head>
+<body>
+
+  <!-- FLOATING HEADER / NAVIGATION -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="#hero" class="brand-logo" id="brand-logo" aria-label="Vivek Portfolio Home">
+        <span class="logo-text">VIVEK</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main Navigation">
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#work" class="nav-link" tabindex="0">
+              <span class="link-label">WORK</span>
+            </a>
+          </li>
+          <li class="nav-separator" aria-hidden="true">/</li>
+          <li class="nav-item">
+            <a href="#about" class="nav-link" tabindex="0">
+              <span class="link-label">ABOUT</span>
+            </a>
+          </li>
+          <li class="nav-separator" aria-hidden="true">/</li>
+          <li class="nav-item">
+            <a href="#contact" class="nav-link" tabindex="0">
+              <span class="link-label">CONTACT</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTINUOUS HERO → FEATURED WORKS SCROLL EXPERIENCE -->
+  <main class="hero-universe">
+    <!-- STICKY HERO STAGE (Seamless scroll extension anchor) -->
+    <div class="hero-scroll-stage" id="hero-scroll-stage">
+      <section class="hero-section" id="hero" aria-label="Hero Introduction">
+        <h1 class="sr-only">Vivek — Cinematography Portfolio</h1>
+
+        <!-- SVG GOOEY METABALL FILTER DEFINITIONS -->
+        <svg class="metaball-svg-defs" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="metaball-goo" color-interpolation-filters="sRGB" x="-15%" y="-25%" width="130%" height="150%">
+              <feGaussianBlur id="metaball-blur" in="SourceGraphic" stdDeviation="0" result="blur" />
+              <feColorMatrix
+                id="metaball-matrix"
+                in="blur"
+                mode="matrix"
+                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
+                result="goo"
+              />
+            </filter>
+          </defs>
+        </svg>
+
+        <!-- HERO LARGE BOLD TEXT: PORTFOLIO (Exact Netflix Style + MetaballText Effect) -->
+        <div class="hero-portfolio-title-wrapper" id="hero-portfolio-title-wrapper">
+          <h2 class="sr-only">PORTFOLIO</h2>
+          <canvas class="hero-portfolio-canvas" id="hero-portfolio-canvas" aria-hidden="true"></canvas>
+        </div>
+
+        <!-- PERMANENT HERO MIDDLE IMAGE -->
+        <div class="middle-image-wrapper" id="middle-image-wrapper">
+          <div class="middle-image-inner" id="middle-image-inner">
+            <img
+              src="/hero section/middle image.png"
+              alt="Vivek Cinematography Visual"
+              class="middle-image"
+              id="middle-image"
+              draggable="false"
+              loading="eager"
+            />
+          </div>
+        </div>
+
+        <!-- SUBTLE HERO SCROLL CUE -->
+        <a href="#work" class="hero-scroll-cue" id="hero-scroll-cue" aria-label="Scroll to Featured Works">
+          <span class="scroll-cue-label">SCROLL</span>
+          <span class="scroll-cue-track" aria-hidden="true">
+            <span class="scroll-cue-pulse"></span>
+          </span>
+        </a>
+      </section>
+    </div>
+
+    <!-- FEATURED WORKS — SEAMLESS EXTENSION OF THE HERO SECTION -->
+    <section class="featured-works-extension" id="work" aria-label="Featured Works">
+      <div class="works-container">
+
+        <!-- Optical Thread Bridging Directly From Hero Lens -->
+        <div class="works-bridge" aria-hidden="true">
+          <span class="works-bridge-line" id="works-bridge-line"></span>
+          <span class="works-bridge-dot"></span>
+        </div>
+
+        <!-- Editorial Header -->
+        <header class="works-header" id="works-header">
+          <div class="works-heading-row">
+            <h2 class="works-heading">FEATURED WORKS</h2>
+          </div>
+        </header>
+      </div>
+
+      <!-- FANVORO CURVED ARC GALLERY STAGE (Full-Bleed Sweeping Fan) -->
+      <div class="fanvoro-showcase" id="fanvoro-showcase">
+        <div class="fanvoro-viewport" id="fanvoro-viewport" tabindex="0" aria-label="Interactive curved gallery — drag, swipe, or use arrow keys">
+          <div class="fanvoro-track" id="fanvoro-track"></div>
+        </div>
+
+        <!-- Fanvoro Navigation Arrows & Active Cinema Caption Console -->
+        <div class="fanvoro-console works-container">
+          <button type="button" class="fanvoro-arrow" id="fanvoro-prev" aria-label="Previous featured work">
+            <span aria-hidden="true">←</span>
+          </button>
+
+          <div class="fanvoro-active-meta" id="fanvoro-active-meta">
+            <div class="fanvoro-active-eyebrow">
+              <span id="fanvoro-active-counter">01 / 07</span>
+              <span aria-hidden="true">•</span>
+              <span id="fanvoro-active-category">BRAND FILM</span>
+              <span aria-hidden="true">•</span>
+              <span id="fanvoro-active-runtime">00:32</span>
+            </div>
+            <h3 class="fanvoro-active-title" id="fanvoro-active-title">ALBA PASTA BAR — WEEK ONE</h3>
+            <p class="fanvoro-active-spec" id="fanvoro-active-spec">9:16 VERTICAL • FULL HD</p>
+            <button type="button" class="fanvoro-open-btn" id="fanvoro-open-btn">
+              <span>WATCH FILM</span>
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
+
+          <button type="button" class="fanvoro-arrow" id="fanvoro-next" aria-label="Next featured work">
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <!-- Progress Indicators & Drag Hint -->
+        <div class="fanvoro-footer-row works-container">
+          <div class="fanvoro-dots" id="fanvoro-dots" role="tablist" aria-label="Select featured work"></div>
+          <span class="fanvoro-drag-hint">DRAG TO SPIN ARC • CLICK CENTER TO WATCH FILM</span>
+        </div>
+      </div>
+
+      <div class="works-container">
+        <!-- Subtle Closing Reel Bar -->
+        <footer class="works-outro-bar">
+          <span class="outro-credit">VIVEK — DIRECTOR OF PHOTOGRAPHY</span>
+          <button type="button" class="btn-back-top" id="btn-back-top" aria-label="Scroll back to top">
+            <span>BACK TO TOP</span>
+            <span aria-hidden="true">↑</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- CINEMA SCREENING LIGHTBOX MODAL -->
+  <div class="work-lightbox" id="work-lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog" id="lightbox-dialog">
+      <div class="lightbox-topbar">
+        <span class="lightbox-counter" id="lightbox-counter">01 / 07</span>
+        <span class="lightbox-camera-tag" id="lightbox-format">9:16 VERTICAL • FULL HD</span>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close screening view">✕</button>
+      </div>
+
+      <div class="lightbox-stage is-vertical" id="lightbox-stage">
+        <img
+          id="lightbox-poster"
+          class="lightbox-poster"
+          src=""
+          alt=""
+          aria-hidden="true"
+          draggable="false"
+        />
+        <iframe
+          id="lightbox-iframe"
+          class="lightbox-iframe"
+          src=""
+          frameborder="0"
+          allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          title="Featured Film Player"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="lightbox-details">
+        <div class="lightbox-details-main">
+          <span class="lightbox-meta" id="lightbox-meta">BRAND FILM • 00:32 • DIRECTOR OF PHOTOGRAPHY</span>
+          <h3 class="lightbox-title" id="lightbox-title">ALBA PASTA BAR — WEEK ONE</h3>
+        </div>
+        <div class="lightbox-nav">
+          <button type="button" class="lightbox-nav-btn" id="lightbox-prev" aria-label="Previous work">← PREV</button>
+          <button type="button" class="lightbox-nav-btn" id="lightbox-next" aria-label="Next work">NEXT →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
