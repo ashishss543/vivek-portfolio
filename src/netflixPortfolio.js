@@ -86,7 +86,113 @@ function detectLetterSpans(warpedCanvas, expectedCount, measureFallback) {
 }
 
 /**
- * Builds the 9 pre-warped Netflix-arched high-DPI letter sprites (base + hover-tinted).
+ * Renders one perspective wing ("PORT" on the left or "FOLIO" on the right) in dramatic
+ * 3D bowtie/corridor perspective: tall & flaring outward toward the viewer, tapering smoothly
+ * inward toward the centered 3D avatar with genuine projective horizontal foreshortening!
+ *
+ * @param {string} wingText       - "PORT" or "FOLIO"
+ * @param {'left'|'right'} side   - Which side of the center avatar pocket
+ * @param {number} wingWidth      - Target CSS width of this wing
+ * @param {number} outGlyphHeight - Outer tall CSS height at the outer edge (t=1)
+ * @param {string} baseColor      - Text fill color (#FFF3E5)
+ * @param {string} fontFamily     - Heavy condensed display font stack
+ * @param {number} dpr            - Canvas backing device pixel ratio
+ * @returns {{ canvas: HTMLCanvasElement, spans: Array<[number, number]> }}
+ */
+function buildPerspectiveWing(wingText, side, wingWidth, outGlyphHeight, baseColor, fontFamily, dpr) {
+  const refSize = 260;
+  const letterSpacingPx = Math.round(refSize * 0.062);
+
+  const mCanvas = document.createElement('canvas');
+  const mCtx = mCanvas.getContext('2d');
+  mCtx.font = `900 ${refSize}px ${fontFamily}`;
+  mCtx.letterSpacing = `${letterSpacingPx}px`;
+  const metrics = mCtx.measureText(wingText);
+
+  const rawW = metrics.width;
+  const ascent = metrics.actualBoundingBoxAscent || refSize * 0.80;
+  const descent = metrics.actualBoundingBoxDescent || refSize * 0.04;
+  const rawH = ascent + descent;
+
+  const rawPad = Math.ceil(refSize * 0.05);
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = Math.ceil((rawW + rawPad * 2) * dpr);
+  srcCanvas.height = Math.ceil((rawH + rawPad * 2) * dpr);
+  const sCtx = srcCanvas.getContext('2d');
+  sCtx.scale(dpr, dpr);
+  sCtx.font = `900 ${refSize}px ${fontFamily}`;
+  sCtx.letterSpacing = `${letterSpacingPx}px`;
+  sCtx.fillStyle = baseColor;
+  sCtx.textBaseline = 'alphabetic';
+  sCtx.fillText(wingText, rawPad, rawPad + ascent);
+
+  const dstW = Math.max(24, Math.ceil(wingWidth));
+  const dstH = Math.max(24, Math.ceil(outGlyphHeight));
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = Math.ceil(dstW * dpr);
+  outCanvas.height = Math.ceil(dstH * dpr);
+  const oCtx = outCanvas.getContext('2d');
+  oCtx.scale(dpr, dpr);
+  oCtx.imageSmoothingEnabled = true;
+  oCtx.imageSmoothingQuality = 'high';
+
+  // Crisp straight 3D corridor perspective rooflines matching reference artwork:
+  // t = 0 at inner edge (beside 3D avatar), t = 1 at outer edge (flaring tall toward viewer)
+  const kPersp = 0.96;       // Genuine projective horizontal foreshortening
+  const topDropInner = 0.21; // Straight top perspective slope down toward avatar
+  const botRiseInner = 0.29; // Straight bottom perspective slope up toward avatar -> 50% inner height
+
+  for (let x = 0; x < dstW; x++) {
+    const uDst = x / Math.max(1, dstW - 1);
+    const t = side === 'left' ? 1 - uDst : uDst;
+
+    const tProj = ((1 + kPersp) * t) / (1 + kPersp * t);
+    const uSrc = side === 'left' ? 1 - tProj : tProj;
+
+    const yTop = dstH * (topDropInner * (1 - t));
+    const yBot = dstH * (1 - botRiseInner * (1 - t));
+    const colH = Math.max(2, yBot - yTop);
+
+    const nextU = Math.min(1, (x + 1) / Math.max(1, dstW - 1));
+    const nextT = side === 'left' ? 1 - nextU : nextU;
+    const nextTProj = ((1 + kPersp) * nextT) / (1 + kPersp * nextT);
+    const nextUSrc = side === 'left' ? 1 - nextTProj : nextTProj;
+
+    const srcX0 = rawPad + Math.min(uSrc, nextUSrc) * rawW;
+    const srcSliceW = Math.max(0.6, Math.abs(nextUSrc - uSrc) * rawW);
+
+    oCtx.drawImage(
+      srcCanvas,
+      srcX0 * dpr,
+      rawPad * dpr,
+      srcSliceW * dpr,
+      rawH * dpr,
+      x,
+      yTop,
+      1.25,
+      colH
+    );
+  }
+
+  // Detect exact pixel column spans for each letter in this perspective wing
+  const fallbackSpans = () => {
+    const spans = [];
+    const n = wingText.length;
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor((i / n) * outCanvas.width);
+      const b = Math.min(outCanvas.width - 1, Math.ceil(((i + 1) / n) * outCanvas.width));
+      spans.push([a, b]);
+    }
+    return spans;
+  };
+
+  const spans = detectLetterSpans(outCanvas, wingText.length, fallbackSpans);
+  return { canvas: outCanvas, spans };
+}
+
+/**
+ * Builds the 9 pre-warped split 3D bowtie perspective high-DPI letter sprites ("PORT" + "FOLIO")
+ * with base (#FFF3E5) and hover-tinted (#FF9E85) variants for Framer MetaballText physics.
  */
 export function renderNetflixPortfolioText() {
   const canvas = document.getElementById('hero-portfolio-canvas');
@@ -104,7 +210,10 @@ export function renderNetflixPortfolioText() {
   scene.vw = vw;
   scene.vh = vh;
 
-  const text = 'PORTFOLIO';
+  const leftWord = 'PORT';
+  const rightWord = 'FOLIO';
+  const fullText = leftWord + rightWord;
+
   const cssColor = getComputedStyle(document.documentElement)
     .getPropertyValue('--color-text-primary')
     .trim();
@@ -113,92 +222,32 @@ export function renderNetflixPortfolioText() {
   scene.baseColor = baseColor;
   scene.hoverColor = hoverColor;
 
-  const depth = 0.13; // Exact Netflix bottom arc curvature (13%)
-  const fontFamily = 'Impact, "Bebas Neue", -apple-system, sans-serif';
+  const fontFamily = 'Impact, "Barlow Condensed", "Bebas Neue", -apple-system, sans-serif';
 
-  // Measure at reference size to fit ~92% viewport width cleanly
-  const measureCanvas = document.createElement('canvas');
-  const measureCtx = measureCanvas.getContext('2d');
-  const refSize = 200;
-  measureCtx.font = `${refSize}px ${fontFamily}`;
-  measureCtx.letterSpacing = `${Math.round(refSize * 0.022)}px`;
-  const refMetrics = measureCtx.measureText(text);
+  // Responsive split bowtie proportions matching reference artwork:
+  // Full PORT & FOLIO clearly readable flanking Vivek's curls & ears with generous side margins!
+  const isCompact = vw <= 768;
+  const totalSpanRatio = isCompact ? 0.94 : 0.76;
+  const centerGapRatio = isCompact ? 0.28 : 0.275;
+  const totalWordSpanW = Math.round(vw * totalSpanRatio);
+  const centerGapW = Math.round(vw * centerGapRatio);
+  const wingWidth = Math.max(64, Math.round((totalWordSpanW - centerGapW) * 0.5));
 
-  const targetWidth = vw * 0.92;
-  const fontSize = Math.max(44, refSize * (targetWidth / refMetrics.width));
-  const letterSpacing = Math.round(fontSize * 0.022);
+  // Tall dramatic outer wall height matching ~46.5% of viewport height on 16:9 desktop
+  const outGlyphHeight = Math.round(
+    isCompact
+      ? Math.min(vw * 0.42, vh * 0.28)
+      : Math.min(totalWordSpanW * 0.355, vh * 0.465)
+  );
 
-  // 1. Render crisp un-warped word onto offscreen canvas
-  const offCanvas = document.createElement('canvas');
-  const offCtx = offCanvas.getContext('2d');
-  offCtx.font = `${fontSize}px ${fontFamily}`;
-  offCtx.letterSpacing = `${letterSpacing}px`;
-  const metrics = offCtx.measureText(text);
+  // Build both perspective wings cleanly at full backing DPR
+  const leftWing = buildPerspectiveWing(leftWord, 'left', wingWidth, outGlyphHeight, baseColor, fontFamily, dpr);
+  const rightWing = buildPerspectiveWing(rightWord, 'right', wingWidth, outGlyphHeight, baseColor, fontFamily, dpr);
 
-  const textWidth = metrics.width;
-  const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.8;
-  const descent = metrics.actualBoundingBoxDescent || fontSize * 0.05;
-  const glyphHeight = ascent + descent;
-
-  const rawPad = Math.ceil(fontSize * 0.04);
-  offCanvas.width = Math.ceil((textWidth + rawPad * 2) * dpr);
-  offCanvas.height = Math.ceil((glyphHeight + rawPad * 2) * dpr);
-
-  offCtx.scale(dpr, dpr);
-  offCtx.font = `${fontSize}px ${fontFamily}`;
-  offCtx.letterSpacing = `${letterSpacing}px`;
-  offCtx.fillStyle = baseColor;
-  offCtx.textBaseline = 'alphabetic';
-  offCtx.fillText(text, rawPad, rawPad + ascent);
-
-  // Match bold colossal poster proportions (~0.285 height/width, capped at 56vh)
-  const desiredHeight = Math.min(textWidth * 0.285, vh * 0.56);
-  const verticalStretch = Math.max(1.0, desiredHeight / glyphHeight);
-  const outGlyphHeight = glyphHeight * verticalStretch;
-
-  // 2. Render full Netflix-arched warped word onto intermediate high-DPI canvas
-  const spanW = Math.ceil(textWidth);
-  const warpedWord = document.createElement('canvas');
-  warpedWord.width = Math.ceil(spanW * dpr);
-  warpedWord.height = Math.ceil(outGlyphHeight * dpr);
-  const wCtx = warpedWord.getContext('2d');
-  wCtx.scale(dpr, dpr);
-
-  for (let i = 0; i < spanW; i++) {
-    const srcX = rawPad + i;
-    const normX = ((i / spanW) - 0.5) * 2;
-    const arcScale = 1.0 - (1.0 - normX * normX) * depth;
-    const colHeight = outGlyphHeight * arcScale;
-
-    wCtx.drawImage(
-      offCanvas,
-      srcX * dpr, rawPad * dpr, 1 * dpr, glyphHeight * dpr,
-      i, 0, 1, colHeight
-    );
-  }
-
-  // 3. Slice exact per-letter warped glyphs (with safe measureText fallback)
-  const fallbackSpans = () => {
-    const spans = [];
-    const mCtx = offCanvas.getContext('2d');
-    mCtx.font = `${fontSize}px ${fontFamily}`;
-    mCtx.letterSpacing = `${letterSpacing}px`;
-    for (let i = 0; i < text.length; i++) {
-      const leftPx = i === 0 ? 0 : mCtx.measureText(text.slice(0, i)).width;
-      const rightPx = mCtx.measureText(text.slice(0, i + 1)).width;
-      spans.push([
-        Math.max(0, Math.floor(leftPx * dpr)),
-        Math.min(warpedWord.width - 1, Math.ceil(rightPx * dpr))
-      ]);
-    }
-    return spans;
-  };
-
-  const pixelSpans = detectLetterSpans(warpedWord, text.length, fallbackSpans);
-
-  // Generous transparent bleed padding around visible canvas so expanding metaballs never clip
+  // Combine into unified full-width stage canvas coordinates with generous bleed padding for MetaballText
+  const spanW = wingWidth * 2 + centerGapW;
   const padX = Math.max(16, Math.round((vw - spanW) / 2));
-  const padY = Math.max(28, Math.round(outGlyphHeight * 0.26));
+  const padY = Math.max(32, Math.round(outGlyphHeight * 0.24));
   const totalWidth = Math.ceil(spanW + padX * 2);
   const totalHeight = Math.ceil(outGlyphHeight + padY * 2);
 
@@ -214,58 +263,66 @@ export function renderNetflixPortfolioText() {
   canvas.style.width = `${totalWidth}px`;
   canvas.style.height = `${totalHeight}px`;
 
-  // Preserve spring state across minor resizes where letter count matches
+  // Preserve spring state across minor resizes
   const prevLetters = scene.letters;
-  scene.letters = pixelSpans.map(([pxStart, pxEnd], idx) => {
-    const cropX = Math.max(0, pxStart - Math.ceil(2 * dpr));
-    const cropRight = Math.min(warpedWord.width, pxEnd + Math.ceil(2 * dpr));
-    const cropW = Math.max(1, cropRight - cropX);
-    const cropH = warpedWord.height;
+  const newLetters = [];
 
-    const baseSprite = document.createElement('canvas');
-    baseSprite.width = cropW;
-    baseSprite.height = cropH;
-    const bCtx = baseSprite.getContext('2d');
-    bCtx.drawImage(warpedWord, cropX, 0, cropW, cropH, 0, 0, cropW, cropH);
+  const pushWingSprites = (wingObj, wingWord, wingStartCssX, startIdx) => {
+    wingObj.spans.forEach(([pxStart, pxEnd], localIdx) => {
+      const idx = startIdx + localIdx;
+      const cropX = Math.max(0, pxStart - Math.ceil(2 * dpr));
+      const cropRight = Math.min(wingObj.canvas.width, pxEnd + Math.ceil(2 * dpr));
+      const cropW = Math.max(1, cropRight - cropX);
+      const cropH = wingObj.canvas.height;
 
-    // Create smoothly hover-tinted sprite in coral-peach highlight
-    const hoverSprite = document.createElement('canvas');
-    hoverSprite.width = cropW;
-    hoverSprite.height = cropH;
-    const hCtx = hoverSprite.getContext('2d');
-    hCtx.drawImage(baseSprite, 0, 0);
-    hCtx.globalCompositeOperation = 'source-in';
-    hCtx.fillStyle = hoverColor;
-    hCtx.fillRect(0, 0, cropW, cropH);
+      const baseSprite = document.createElement('canvas');
+      baseSprite.width = cropW;
+      baseSprite.height = cropH;
+      const bCtx = baseSprite.getContext('2d');
+      bCtx.drawImage(wingObj.canvas, cropX, 0, cropW, cropH, 0, 0, cropW, cropH);
 
-    const cssW = cropW / dpr;
-    const cssH = cropH / dpr;
-    const homeX = padX + cropX / dpr;
-    const homeY = padY;
-    const prev = prevLetters[idx];
+      const hoverSprite = document.createElement('canvas');
+      hoverSprite.width = cropW;
+      hoverSprite.height = cropH;
+      const hCtx = hoverSprite.getContext('2d');
+      hCtx.drawImage(baseSprite, 0, 0);
+      hCtx.globalCompositeOperation = 'source-in';
+      hCtx.fillStyle = hoverColor;
+      hCtx.fillRect(0, 0, cropW, cropH);
 
-    return {
-      char: text[idx],
-      baseSprite,
-      hoverSprite,
-      w: cssW,
-      h: cssH,
-      homeX,
-      homeY,
-      homeCx: homeX + cssW * 0.5,
-      homeCy: homeY + cssH * 0.5,
-      scaleX: prev ? prev.scaleX : 1,
-      scaleY: prev ? prev.scaleY : 1,
-      vScaleX: prev ? prev.vScaleX : 0,
-      vScaleY: prev ? prev.vScaleY : 0,
-      offsetX: prev ? prev.offsetX : 0,
-      offsetY: prev ? prev.offsetY : 0,
-      vOffsetX: prev ? prev.vOffsetX : 0,
-      vOffsetY: prev ? prev.vOffsetY : 0,
-      hoverMix: prev ? prev.hoverMix : 0
-    };
-  });
+      const cssW = cropW / dpr;
+      const cssH = cropH / dpr;
+      const homeX = wingStartCssX + cropX / dpr;
+      const homeY = padY;
+      const prev = prevLetters[idx];
 
+      newLetters.push({
+        char: wingWord[localIdx] || fullText[idx],
+        baseSprite,
+        hoverSprite,
+        w: cssW,
+        h: cssH,
+        homeX,
+        homeY,
+        homeCx: homeX + cssW * 0.5,
+        homeCy: homeY + cssH * 0.5,
+        scaleX: prev ? prev.scaleX : 1,
+        scaleY: prev ? prev.scaleY : 1,
+        vScaleX: prev ? prev.vScaleX : 0,
+        vScaleY: prev ? prev.vScaleY : 0,
+        offsetX: prev ? prev.offsetX : 0,
+        offsetY: prev ? prev.offsetY : 0,
+        vOffsetX: prev ? prev.vOffsetX : 0,
+        vOffsetY: prev ? prev.vOffsetY : 0,
+        hoverMix: prev ? prev.hoverMix : 0
+      });
+    });
+  };
+
+  pushWingSprites(leftWing, leftWord, padX, 0);
+  pushWingSprites(rightWing, rightWord, padX + wingWidth + centerGapW, leftWord.length);
+
+  scene.letters = newLetters;
   drawFrame();
 }
 
@@ -286,10 +343,10 @@ function updateGooFilter(gooMix) {
     return;
   }
 
-  const maxBlur = Math.min(Math.max(vw * 0.0052, 3.5), 7.8);
+  const maxBlur = Math.min(Math.max(vw * 0.0036, 2.5), 5.4);
   const stdDev = (maxBlur * gooMix).toFixed(2);
-  const alphaSlope = (1 + 20 * gooMix).toFixed(2);
-  const alphaOffset = (-9 * gooMix).toFixed(2);
+  const alphaSlope = (1 + 18 * gooMix).toFixed(2);
+  const alphaOffset = (-8 * gooMix).toFixed(2);
 
   blurNode.setAttribute('stdDeviation', stdDev);
   matrixNode.setAttribute(
@@ -397,12 +454,12 @@ function tick(now) {
 
       if (inf > maxInf) maxInf = inf;
 
-      // Proximity-based fluid expansion & magnetic viscous pull
-      targetScaleX = 1 + inf * 0.28;
-      targetScaleY = 1 + inf * 0.22;
-      targetOffsetX = dx * inf * 0.22;
-      targetOffsetY = dy * inf * 0.15;
-      targetHover = Math.min(1, inf * 1.35);
+      // Refined fluid expansion & magnetic pull (keeps split PORT / FOLIO crisp & legible on hover!)
+      targetScaleX = 1 + inf * 0.16;
+      targetScaleY = 1 + inf * 0.14;
+      targetOffsetX = dx * inf * 0.14;
+      targetOffsetY = dy * inf * 0.11;
+      targetHover = Math.min(1, inf * 1.25);
     }
 
     // Spring-damped integration

@@ -787,6 +787,7 @@ function initFanvoroInteractions() {
 function initHeroToWorkChoreography() {
   const heroStage = document.getElementById('hero-scroll-stage');
   const heroTitle = document.getElementById('hero-portfolio-title-wrapper');
+  const avatarInner = document.getElementById('hero-avatar-inner');
   const middleInner = document.getElementById('middle-image-inner');
   const scrollCue = document.getElementById('hero-scroll-cue');
   const bridgeLine = document.getElementById('works-bridge-line');
@@ -817,7 +818,16 @@ function initHeroToWorkChoreography() {
       heroExitTl.fromTo(
         heroTitle,
         { xPercent: -50, yPercent: -50, y: 0, scale: 1, opacity: 1 },
-        { xPercent: -50, yPercent: -50, y: -95, scale: 1.07, opacity: 0.14, duration: 1, ease: 'none', immediateRender: false },
+        { xPercent: -50, yPercent: -50, y: -95, scale: 1.07, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
+        0
+      );
+    }
+
+    if (avatarInner) {
+      heroExitTl.fromTo(
+        avatarInner,
+        { y: 0, scale: 1, opacity: 1 },
+        { y: -78, scale: 0.88, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
         0
       );
     }
@@ -826,7 +836,7 @@ function initHeroToWorkChoreography() {
       heroExitTl.fromTo(
         middleInner,
         { y: 0, rotation: 0, scale: 1, opacity: 1 },
-        { y: -80, rotation: -6, scale: 0.9, opacity: 0.18, duration: 1, ease: 'none', immediateRender: false },
+        { y: -80, rotation: -6, scale: 0.9, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
         0
       );
     }
