@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 /**
  * Cursor-Responsive 3D Hero Avatar powered by /hy3d-model.glb
@@ -171,12 +172,21 @@ function addSubtleBacklightRim(mat, boundsMin, boundsMax) {
 }
 
 /**
- * Loads /20261130223848_51e27299.glb directly, preserving its native high-detail geometry,
- * embedded 4K PBR baseColor / normal / metallicRoughness textures, and normalizes centering & scale.
+ * Loads /20261130223848_51e27299 (1).glb (Draco + WebP compressed), preserving its native geometry,
+ * embedded PBR textures, and normalizes centering & scale.
  */
 export async function loadRefinedHy3DModel() {
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync('/vivek-avatar-opt.glb');
+  const dracoLoader = new DRACOLoader();
+  dracoLoader.setDecoderPath('/draco/');
+  loader.setDRACOLoader(dracoLoader);
+
+  let gltf;
+  try {
+    gltf = await loader.loadAsync('/20261130223848_51e27299%20(1).glb');
+  } finally {
+    dracoLoader.dispose();
+  }
 
   const modelRoot = gltf.scene;
   modelRoot.updateMatrixWorld(true);
@@ -372,7 +382,7 @@ export function initHeroAvatar3D(options = {}) {
         onReady?.();
       })
       .catch((err) => {
-        console.error('Failed to load /vivek-avatar-opt.glb:', err);
+        console.error('Failed to load /20261130223848_51e27299 (1).glb:', err);
         onReady?.();
       });
   };

@@ -50,12 +50,14 @@ export function initSmoothScroll({ startPaused = false } = {}) {
   if (lenisInstance) return lenisInstance;
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  if (reducedMotion) return null;
+  const isCoarseTouch = window.matchMedia?.('(pointer: coarse)')?.matches;
+  // Let mobile/tablet touch devices use 100% native OS inertial scrolling with zero JS resistance
+  if (reducedMotion || isCoarseTouch) return null;
 
   lenisInstance = new Lenis({
-    lerp: 0.082,
+    lerp: 0.095,
     smoothWheel: true,
-    wheelMultiplier: 0.92,
+    wheelMultiplier: 1.0,
     touchMultiplier: 1.8,
     infinite: false,
     autoRaf: false

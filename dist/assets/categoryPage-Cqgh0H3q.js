@@ -1,4 +1,4 @@
-import{i as D,W as l,p as G,g as B,r as F}from"./workCategoriesData-be9TKc5A.js";function H(d){return`${d.embedBase}&autoplay=1&playsinline=1`}function A(){const d=document.getElementById("category-page-root");if(!d)return;D();const N=document.body.dataset.workCategory||"commercials",b=Math.max(0,l.findIndex(e=>e.id===N)),i=l[b],E=l[(b+1)%l.length],L=l[(b-1+l.length)%l.length];document.title=`${i.name} — VIVEK Cinematographer Portfolio`,d.innerHTML=`
+import{i as D,W as l,p as G,g as B,r as F}from"./workCategoriesData-BQdAluyO.js";function H(d){return`${d.embedBase}&autoplay=1&playsinline=1`}function A(){const d=document.getElementById("category-page-root");if(!d)return;D();const N=document.body.dataset.workCategory||"commercials",b=Math.max(0,l.findIndex(e=>e.id===N)),i=l[b],E=l[(b+1)%l.length],L=l[(b-1+l.length)%l.length];document.title=`${i.name} — VIVEK Cinematographer Portfolio`,d.innerHTML=`
     <!-- FLOATING HEADER / NAVIGATION -->
     <header class="site-header" id="site-header">
       <div class="header-inner">

@@ -260,9 +260,38 @@ function syncActiveWorkHUD(activeIdx, animate = true) {
   scheduleActiveVideoPreview(activeIdx);
 }
 
+function isMobileCarousel() {
+  return Boolean(window.matchMedia?.('(max-width: 768px)')?.matches);
+}
+
+function syncMobileCarouselState() {
+  const viewport = document.getElementById('hparallax-viewport');
+  const { progressFill, cards } = hp;
+  if (!viewport || cards.length === 0) return;
+
+  const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  const prog = maxScroll > 0 ? clamp(viewport.scrollLeft / maxScroll, 0, 1) : 0;
+  if (progressFill) {
+    progressFill.style.transform = `scaleX(${prog.toFixed(4)})`;
+  }
+
+  const vpCenter = viewport.scrollLeft + viewport.clientWidth * 0.5;
+  let closestIdx = 0;
+  let closestDist = Infinity;
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i].el;
+    const dist = Math.abs(c.offsetLeft + c.offsetWidth * 0.5 - vpCenter);
+    if (dist < closestDist) {
+      closestDist = dist;
+      closestIdx = i;
+    }
+  }
+  syncActiveWorkHUD(closestIdx, true);
+}
+
 /**
- * Scrolls the pinned runway smoothly so that the specified CMS film card
- * lands dead-center inside the Horizontal Parallax viewport.
+ * Scrolls the pinned runway (desktop) or native swipe viewport (mobile) smoothly
+ * so that the specified film card lands dead-center.
  */
 function scrollToCard(destIdx, smooth = true) {
   const idx = clamp(destIdx, 0, worksList.length - 1);
@@ -271,6 +300,23 @@ function scrollToCard(destIdx, smooth = true) {
   const track = hp.track;
   const card = hp.cards[idx];
   if (!runway || !stage || !track || !card) return;
+
+  if (isMobileCarousel()) {
+    const viewport = document.getElementById('hparallax-viewport');
+    if (!viewport) return;
+    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const targetLeft = clamp(
+      card.el.offsetLeft + card.el.offsetWidth * 0.5 - viewport.clientWidth * 0.5,
+      0,
+      maxScroll
+    );
+    viewport.scrollTo({
+      left: targetLeft,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
+    syncActiveWorkHUD(idx, true);
+    return;
+  }
 
   const stageW = stage.clientWidth || window.innerWidth;
   const stageH = stage.clientHeight || window.innerHeight;
@@ -301,14 +347,32 @@ function stepCard(dir) {
 }
 
 /**
- * Core 60/120fps Horizontal Parallax CMS animation loop.
- * Computes sticky runway scroll progress, applies inertial horizontal translation,
- * counter-shifts each card's 125%-overscan inner media layer, and modulates distance saturation.
+ * Core 60/120fps Horizontal Parallax CMS animation loop (desktop).
+ * On mobile (<= 768px), yields cleanly to native horizontal touch-swipe with zero sticky trap.
  */
 function tickHorizontalParallax(now) {
   const { runway, stage, track, progressFill, cards, layout } = hp;
   if (!runway || !stage || !track || cards.length === 0) {
     hp.rafId = null;
+    return;
+  }
+
+  if (isMobileCarousel()) {
+    if (hp.lastAppliedX !== 0) {
+      hp.lastAppliedX = 0;
+      track.style.transform = '';
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.mediaLayer) {
+          card.mediaLayer.style.transform = '';
+          card.mediaLayer.style.opacity = '';
+          card.lastParallax = undefined;
+          card.lastOp = undefined;
+        }
+      }
+    }
+    hp.rafId = null;
+    syncMobileCarouselState();
     return;
   }
 
@@ -550,6 +614,23 @@ function initParallaxInteractions() {
 
   if (prevBtn) prevBtn.addEventListener('click', () => stepCard(-1));
   if (nextBtn) nextBtn.addEventListener('click', () => stepCard(1));
+
+  // Native horizontal touch-swipe sync on mobile (<= 768px)
+  const viewport = document.getElementById('hparallax-viewport');
+  if (viewport) {
+    let mobScrollRaf = null;
+    viewport.addEventListener(
+      'scroll',
+      () => {
+        if (!isMobileCarousel() || mobScrollRaf) return;
+        mobScrollRaf = requestAnimationFrame(() => {
+          mobScrollRaf = null;
+          syncMobileCarouselState();
+        });
+      },
+      { passive: true }
+    );
+  }
 
   const stage = hp.stage;
   if (stage) {

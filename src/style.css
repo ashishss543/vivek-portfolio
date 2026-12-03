@@ -2589,24 +2589,66 @@ body.is-past-hero .scroll-cue-pulse {
   }
 
   .hero-scroll-stage {
-    height: 265vh;
-    height: 265dvh;
+    height: 155vh;
+    height: 155dvh;
   }
 
   .featured-works-extension {
-    margin-top: -165vh;
-    margin-top: -165dvh;
+    margin-top: -55vh;
+    margin-top: -55dvh;
     padding-top: 0;
   }
 
+  .featured-works-surface {
+    padding: 16px 0 36px;
+  }
+
+  .works-header {
+    margin-top: 12px;
+    margin-bottom: 18px;
+  }
+
+  /* Native horizontal swipe carousel on mobile — zero sticky vertical scroll trap */
   .hparallax-runway {
-    height: 290vh;
-    height: 290dvh;
+    height: auto;
+  }
+
+  .hparallax-stage {
+    position: relative;
+    top: auto;
+    height: auto;
+    padding-top: 4px;
+    padding-bottom: 22px;
+    cursor: default;
+  }
+
+  .hparallax-hud-top {
+    padding: 0 20px;
+    margin-bottom: 14px;
   }
 
   .hparallax-viewport {
     height: auto;
-    min-height: 270px;
+    min-height: 0;
+    display: block;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+
+  .hparallax-viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hparallax-track {
+    padding-left: 20px;
+    padding-right: 20px;
+    gap: 14px;
+    will-change: auto;
   }
 
   .hparallax-card {
@@ -2614,6 +2656,18 @@ body.is-past-hero .scroll-cue-pulse {
     max-width: 440px;
     height: auto;
     aspect-ratio: 4 / 3;
+    scroll-snap-align: center;
+  }
+
+  .hparallax-media-layer {
+    left: 0;
+    width: 100%;
+    will-change: auto;
+  }
+
+  .hparallax-hud-bottom {
+    margin-top: 16px;
+    padding: 0 20px;
   }
 
   .hparallax-iframe.is-vertical {
@@ -2659,22 +2713,39 @@ body.is-past-hero .scroll-cue-pulse {
     font-size: 0.72rem;
   }
 
+  .work-archive-surface {
+    padding: 28px 0 44px;
+  }
+
+  .work-archive-header {
+    margin-bottom: 26px;
+  }
+
   .work-categories-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
 
   .work-category-card {
-    min-height: 300px;
+    min-height: 196px;
+    border-radius: 22px;
+  }
+
+  .work-card-inner {
+    padding: 22px 22px 20px;
   }
 
   .work-card-num-wrap {
-    margin-top: 4px;
-    margin-bottom: 20px;
+    margin-top: 0;
+    margin-bottom: 14px;
   }
 
   .work-card-big-num {
-    font-size: 5rem;
+    font-size: 3.9rem;
+  }
+
+  .work-card-body {
+    gap: 14px;
   }
 
   .work-card-head {
@@ -2683,6 +2754,22 @@ body.is-past-hero .scroll-cue-pulse {
 
   .work-cursor-badge {
     display: none;
+  }
+
+  .about-editorial-section {
+    padding-top: 52px;
+  }
+
+  .contact-editorial-section {
+    padding-top: 56px;
+  }
+
+  .contact-container {
+    padding-top: 34px;
+  }
+
+  .contact-footer-bar {
+    margin-top: 44px;
   }
 
   .category-works-grid {
