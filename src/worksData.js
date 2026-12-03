@@ -1,5 +1,5 @@
 /**
- * Featured Works Data — 7 Embedded Vimeo Films (Fanvoro Curved Arc Gallery)
+ * Featured Works Data — 7 Embedded Vimeo Films (Horizontal Parallax CMS Gallery)
  * Exact embed parameters preserved from client Vimeo snippets.
  */
 
@@ -23,6 +23,125 @@ export const FEATURED_WORKS = [
       'https://i.vimeocdn.com/video/2228836657-c791904af881a26ef642092ffe6846a2e9e1dbc2f1f5cd5197b54c618f147b85-d_1280?region=us',
     role: 'Director of Photography'
   },
+  {
+    id: 'ocho',
+    index: '02',
+    title: 'OCHO',
+    shortTitle: 'OCHO',
+    category: 'BRAND FILM',
+    format: '9:16 VERTICAL • HD',
+    runtime: '00:38',
+    width: 480,
+    height: 848,
+    orientation: 'vertical',
+    vimeoId: '1251604462',
+    embedBase:
+      'https://player.vimeo.com/video/1251604462?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'Ocho',
+    thumbnail:
+      'https://i.vimeocdn.com/video/2232515969-29ef5c8392ca968298477deb6530385e7a09d1fec9e3c845982a10bf93c9f3d0-d_960?region=us',
+    role: 'Director of Photography'
+  },
+  {
+    id: 'noir-editorial',
+    index: '03',
+    title: 'NOIR EDITORIAL',
+    shortTitle: 'NOIR EDITORIAL',
+    category: 'FASHION FILM',
+    format: '9:16 VERTICAL • FULL HD',
+    runtime: '00:32',
+    width: 1080,
+    height: 1920,
+    orientation: 'vertical',
+    vimeoId: '1251599086',
+    embedBase:
+      'https://player.vimeo.com/video/1251599086?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'A823BFB3-4381-49C0-935A-2593B114E9D4',
+    thumbnail:
+      'https://i.vimeocdn.com/video/2232509385-7ad5c558f02fdcdcb2c85148386640a764480de0f41d9cc5bdcb15c28b6ee0da-d_1280?region=us',
+    role: 'Cinematographer'
+  },
+  {
+    id: 'func-lab',
+    index: '04',
+    title: 'FUNC LAB',
+    shortTitle: 'FUNC LAB',
+    category: 'COMMERCIAL',
+    format: '16:9 WIDESCREEN • FULL HD',
+    runtime: '00:56',
+    width: 1920,
+    height: 1080,
+    orientation: 'landscape',
+    vimeoId: '1251603043',
+    embedBase:
+      'https://player.vimeo.com/video/1251603043?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'func lab',
+    thumbnail:
+      'https://i.vimeocdn.com/video/2232515686-727e940f11ab266770e3491caf9bb10f0815e1031ca5a13c08edee843a943197-d_1280?region=us',
+    role: 'Director of Photography'
+  },
+  {
+    id: 'the-friendship-tech-video',
+    index: '05',
+    title: 'THE FRIENDSHIP TECH VIDEO',
+    shortTitle: 'FRIENDSHIP TECH',
+    category: 'COMMERCIAL',
+    format: '16:9 WIDESCREEN • HD',
+    runtime: '00:52',
+    width: 1276,
+    height: 720,
+    orientation: 'landscape',
+    vimeoId: '1251612922',
+    embedBase:
+      'https://player.vimeo.com/video/1251612922?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'The friendship tech video',
+    thumbnail:
+      'https://i.vimeocdn.com/video/2232526844-66ca9493b131a7e9e5850cd95d2a6ccc305d37290154642c6fcb4c48d70b6f01-d_1280?region=us',
+    role: 'Director of Photography'
+  },
+  {
+    id: 'palm-regal',
+    index: '06',
+    title: 'PALM REGAL',
+    shortTitle: 'PALM REGAL',
+    category: 'BRAND FILM',
+    format: '16:9 WIDESCREEN • FULL HD',
+    runtime: '01:30',
+    width: 1920,
+    height: 1080,
+    orientation: 'landscape',
+    vimeoId: '1251613150',
+    embedBase:
+      'https://player.vimeo.com/video/1251613150?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'palm regal',
+    thumbnail: '/works/palm-regal-thumb.jpg',
+    role: 'Cinematographer'
+  },
+  {
+    id: 'bts-video',
+    index: '07',
+    title: 'BTS VIDEO',
+    shortTitle: 'BTS VIDEO',
+    category: 'BEHIND THE FRAME',
+    format: '9:16 VERTICAL • FULL HD',
+    runtime: '00:48',
+    width: 1080,
+    height: 1920,
+    orientation: 'vertical',
+    vimeoId: '1251601667',
+    embedBase:
+      'https://player.vimeo.com/video/1251601667?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'BTS Video',
+    thumbnail:
+      'https://i.vimeocdn.com/video/2232513359-adc57cfd7a29e5cb6d96c69ccba23c32199bc333a69c52c6003d6f14b43684fc-d_1280?region=us',
+    role: 'Director of Photography'
+  }
+];
+
+/**
+ * Additional Client Vimeo Films preserved for the dedicated Work Category archive pages.
+ */
+export const ARCHIVE_WORKS = [
   {
     id: 'boardwalk-x-strangers',
     index: '02',

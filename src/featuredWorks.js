@@ -1,44 +1,91 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FEATURED_WORKS } from './worksData.js';
+import {
+  smoothScrollTo,
+  nudgeSmoothScroll,
+  pauseSmoothScroll,
+  resumeSmoothScroll
+} from './smoothScroll.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const worksList = [...FEATURED_WORKS];
+let activeLightboxCollection = worksList;
+let activeLightboxSyncsParallax = true;
 let activeLightboxIndex = 0;
 
-// Fanvoro Curved Arc Gallery Live State
-const fanvoro = {
-  viewport: null,
+/**
+ * Exact motion & visual parameters calibrated to Framer Marketplace's
+ * "Horizontal Parallax" (CMS mode) — pinned sticky runway, 25% overscan
+ * counter-parallax media frames, subtle distance desaturation, and 3px progress bar.
+ */
+const PARALLAX_CONFIG = {
+  ease: 0.08,
+  parallaxPct: 9.5,
+  desaturate: 0.32
+};
+
+// Horizontal Parallax CMS Gallery Live State
+const hp = {
+  runway: null,
+  stage: null,
   track: null,
-  cards: [], // { el, img, videoLayer, work, index, hoverLift, hoverPart, hoverScale }
+  progressFill: null,
+  cards: [], // { el, mediaLayer, img, videoLayer, work, index }
   dots: [],
-  currentPos: 0,
-  targetPos: 0,
-  velocity: 0,
-  dragSpread: 0,
-  unfoldProgress: 1, // Scrubbed 0.35 -> 1.0 as user scrolls into Featured Works
-  hoveredIdx: -1,
+  currentX: 0,
+  initialized: false,
   lastActiveIdx: -1,
   previewIdx: -1,
   previewTimer: null,
   inViewport: false,
   isLightboxOpen: false,
   isPointerDown: false,
-  hasCapture: false,
-  pointerId: null,
   isDragging: false,
   didDrag: false,
+  pointerId: null,
   dragStartX: 0,
   dragStartY: 0,
   dragLastX: 0,
-  dragStartPos: 0,
-  dragLastTime: 0,
   rafId: null,
   lastFrameTime: 0,
-  wheelSnapTimer: null,
-  unfoldTrigger: null
+  layout: {
+    stageW: 1440,
+    stageH: 900,
+    scrollableDist: 1,
+    maxTranslate: 0,
+    runwayDocTop: 0,
+    valid: false
+  }
 };
+
+function measureParallaxLayout() {
+  const { runway, stage, track, cards } = hp;
+  if (!runway || !stage || !track) return;
+
+  const stageW = stage.clientWidth || window.innerWidth;
+  const stageH = stage.clientHeight || window.innerHeight;
+  const scrollableDist = Math.max(1, runway.offsetHeight - stageH);
+  const maxTranslate = Math.max(0, track.scrollWidth - stageW);
+  const runwayDocTop = runway.getBoundingClientRect().top + window.scrollY;
+
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i];
+    c.centerInTrack = c.el.offsetLeft + c.el.offsetWidth * 0.5;
+  }
+
+  hp.layout.stageW = stageW;
+  hp.layout.stageH = stageH;
+  hp.layout.scrollableDist = scrollableDist;
+  hp.layout.maxTranslate = maxTranslate;
+  hp.layout.runwayDocTop = runwayDocTop;
+  hp.layout.valid = true;
+}
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
 
 /**
  * Builds the muted chromeless auto-looping Vimeo URL for card previews,
@@ -56,109 +103,52 @@ function buildLightboxEmbedUrl(work) {
   return `${work.embedBase}&autoplay=1&playsinline=1`;
 }
 
-function isCircular() {
-  return worksList.length >= 4;
-}
-
 /**
- * Shortest signed offset from currentPos to card index i.
- */
-function getSignedOffset(cardIndex, pos) {
-  const n = worksList.length;
-  if (n <= 1) return 0;
-  if (!isCircular()) return cardIndex - pos;
-  let rel = ((cardIndex - pos) % n + n) % n;
-  if (rel > n / 2) rel -= n;
-  return rel;
-}
-
-/**
- * Normalized active integer index [0 .. N-1] for a continuous position.
- */
-function getWrappedIndex(pos) {
-  const n = worksList.length;
-  if (n === 0) return 0;
-  if (!isCircular()) {
-    return Math.max(0, Math.min(n - 1, Math.round(pos)));
-  }
-  return ((Math.round(pos) % n) + n) % n;
-}
-
-/**
- * Smoothly moves targetPos along the shortest path to a target card index.
- */
-function goToIndex(destIdx) {
-  const n = worksList.length;
-  if (n === 0) return;
-
-  if (!isCircular()) {
-    fanvoro.targetPos = Math.max(0, Math.min(n - 1, destIdx));
-  } else {
-    const curRounded = Math.round(fanvoro.targetPos);
-    let delta = ((destIdx - curRounded) % n + n) % n;
-    if (delta > n / 2) delta -= n;
-    fanvoro.targetPos = curRounded + delta;
-  }
-  ensureFanvoroLoop();
-}
-
-function stepGallery(dir) {
-  const n = worksList.length;
-  if (n <= 1) return;
-  if (!isCircular()) {
-    fanvoro.targetPos = Math.max(0, Math.min(n - 1, Math.round(fanvoro.targetPos) + dir));
-  } else {
-    fanvoro.targetPos = Math.round(fanvoro.targetPos) + dir;
-  }
-  ensureFanvoroLoop();
-}
-
-/**
- * Clears any live preview iframe(s) across the arc (used when opening Lightbox or leaving section).
+ * Clears any live preview iframe(s) across the strip (used when opening Lightbox or leaving section).
  */
 function clearAllCardPreviews() {
-  clearTimeout(fanvoro.previewTimer);
-  fanvoro.cards.forEach((c) => {
+  clearTimeout(hp.previewTimer);
+  hp.cards.forEach((c) => {
     if (c.videoLayer && c.videoLayer.childElementCount > 0) {
       c.videoLayer.innerHTML = '';
       c.videoLayer.classList.remove('is-ready');
     }
   });
-  fanvoro.previewIdx = -1;
+  hp.previewIdx = -1;
 }
 
 /**
- * Mounts a single smooth muted auto-looping Vimeo preview iframe inside the centered active card.
- * Keeps drag physics 60fps and never fights the Lightbox player for audio or bandwidth.
+ * Mounts a single smooth muted auto-looping Vimeo preview iframe inside the centered active CMS card.
+ * Keeps horizontal parallax 60fps and never fights the Lightbox player for audio or bandwidth.
  */
 function scheduleActiveVideoPreview(activeIdx) {
-  clearTimeout(fanvoro.previewTimer);
+  clearTimeout(hp.previewTimer);
 
-  if (!fanvoro.inViewport || fanvoro.isLightboxOpen) {
+  if (!hp.inViewport || hp.isLightboxOpen) {
     clearAllCardPreviews();
     return;
   }
 
   // Immediately clear previews on non-active cards
-  fanvoro.cards.forEach((c, idx) => {
+  hp.cards.forEach((c, idx) => {
     if (idx !== activeIdx && c.videoLayer && c.videoLayer.childElementCount > 0) {
       c.videoLayer.innerHTML = '';
       c.videoLayer.classList.remove('is-ready');
     }
   });
 
-  if (fanvoro.previewIdx === activeIdx) return;
+  if (hp.previewIdx === activeIdx) return;
 
-  // Brief debounce so fast flicking through the arc never spawns wasted iframes mid-spin
-  fanvoro.previewTimer = setTimeout(() => {
-    if (!fanvoro.inViewport || fanvoro.isLightboxOpen) return;
-    const card = fanvoro.cards[activeIdx];
+  // Brief debounce so fast scrolling through the runway never spawns wasted iframes mid-glide
+  hp.previewTimer = setTimeout(() => {
+    if (!hp.inViewport || hp.isLightboxOpen) return;
+    const card = hp.cards[activeIdx];
     if (!card || !card.videoLayer) return;
 
     const work = card.work;
-    const playerId = `fanvoro-card-${activeIdx}`;
+    const playerId = `hparallax-card-${activeIdx}`;
     const iframe = document.createElement('iframe');
-    iframe.className = `fanvoro-iframe ${work.orientation === 'landscape' ? 'is-landscape' : 'is-vertical'}`;
+    iframe.className = `hparallax-iframe ${work.orientation === 'landscape' ? 'is-landscape' : 'is-vertical'}`;
     iframe.dataset.playerId = playerId;
     iframe.src = buildPreviewEmbedUrl(work, playerId);
     iframe.title = work.vimeoTitle;
@@ -171,7 +161,7 @@ function scheduleActiveVideoPreview(activeIdx) {
     card.videoLayer.innerHTML = '';
     card.videoLayer.classList.remove('is-ready');
     card.videoLayer.appendChild(iframe);
-    fanvoro.previewIdx = activeIdx;
+    hp.previewIdx = activeIdx;
   }, 260);
 }
 
@@ -196,7 +186,7 @@ function initVimeoMessageBridge() {
 
     // 1. Lightbox full Vimeo player: ensure immediate playback on ready
     const lightboxIframe = document.getElementById('lightbox-iframe');
-    if (fanvoro.isLightboxOpen && lightboxIframe && lightboxIframe.contentWindow === event.source) {
+    if (hp.isLightboxOpen && lightboxIframe && lightboxIframe.contentWindow === event.source) {
       if (payload.event === 'ready') {
         lightboxIframe.contentWindow.postMessage(
           JSON.stringify({ method: 'play' }),
@@ -206,11 +196,11 @@ function initVimeoMessageBridge() {
       return;
     }
 
-    // 2. Active Fanvoro square card silent preview
-    const activeIdx = fanvoro.previewIdx;
-    if (activeIdx < 0 || !fanvoro.cards[activeIdx]) return;
+    // 2. Active CMS card silent preview
+    const activeIdx = hp.previewIdx;
+    if (activeIdx < 0 || !hp.cards[activeIdx]) return;
 
-    const card = fanvoro.cards[activeIdx];
+    const card = hp.cards[activeIdx];
     const iframe = card.videoLayer?.querySelector('iframe');
     if (!iframe || iframe.contentWindow !== event.source) return;
 
@@ -235,46 +225,35 @@ function initVimeoMessageBridge() {
 }
 
 /**
- * Updates the active film caption readout, dot indicator & live preview below the curved arc.
+ * Keeps the CMS strip HUD, progress dots, arrows, active highlight, and Vimeo preview
+ * synced to the card closest to the center of the sticky stage.
  */
-function syncActiveCaption(activeIdx, animate = true) {
-  if (activeIdx === fanvoro.lastActiveIdx && animate) return;
-  fanvoro.lastActiveIdx = activeIdx;
+function syncActiveWorkHUD(activeIdx, animate = true) {
+  if (activeIdx === hp.lastActiveIdx && animate) return;
+  hp.lastActiveIdx = activeIdx;
 
   const work = worksList[activeIdx];
   if (!work) return;
 
-  const counterEl = document.getElementById('fanvoro-active-counter');
-  const catEl = document.getElementById('fanvoro-active-category');
-  const runtimeEl = document.getElementById('fanvoro-active-runtime');
-  const titleEl = document.getElementById('fanvoro-active-title');
-  const specEl = document.getElementById('fanvoro-active-spec');
-  const metaWrap = document.getElementById('fanvoro-active-meta');
+  const counterEl = document.getElementById('hparallax-active-counter');
+  const prevBtn = document.getElementById('hparallax-prev');
+  const nextBtn = document.getElementById('hparallax-next');
 
   const curStr = String(activeIdx + 1).padStart(2, '0');
   const totStr = String(worksList.length).padStart(2, '0');
 
   if (counterEl) counterEl.textContent = `${curStr} / ${totStr}`;
-  if (catEl) catEl.textContent = work.category;
-  if (runtimeEl) runtimeEl.textContent = work.runtime;
-  if (titleEl) titleEl.textContent = work.title;
-  if (specEl) specEl.textContent = work.format;
 
-  if (animate && metaWrap) {
-    gsap.fromTo(
-      [titleEl, specEl],
-      { opacity: 0.35, y: 8 },
-      { opacity: 1, y: 0, duration: 0.38, stagger: 0.04, ease: 'power2.out', overwrite: true }
-    );
-  }
+  if (prevBtn) prevBtn.disabled = activeIdx <= 0;
+  if (nextBtn) nextBtn.disabled = activeIdx >= worksList.length - 1;
 
-  fanvoro.dots.forEach((dot, idx) => {
+  hp.dots.forEach((dot, idx) => {
     const isAct = idx === activeIdx;
     dot.classList.toggle('active', isAct);
     dot.setAttribute('aria-selected', String(isAct));
   });
 
-  fanvoro.cards.forEach((c, idx) => {
+  hp.cards.forEach((c, idx) => {
     c.el.classList.toggle('is-active', idx === activeIdx);
   });
 
@@ -282,245 +261,205 @@ function syncActiveCaption(activeIdx, animate = true) {
 }
 
 /**
- * Computes and writes GPU-accelerated Fanvoro curved arc transforms for every card.
+ * Scrolls the pinned runway smoothly so that the specified CMS film card
+ * lands dead-center inside the Horizontal Parallax viewport.
  */
-function applyFanvoroTransforms() {
-  const { cards, viewport, currentPos, velocity, dragSpread, unfoldProgress, hoveredIdx } = fanvoro;
-  if (!viewport || cards.length === 0) return;
+function scrollToCard(destIdx, smooth = true) {
+  const idx = clamp(destIdx, 0, worksList.length - 1);
+  const runway = hp.runway;
+  const stage = hp.stage;
+  const track = hp.track;
+  const card = hp.cards[idx];
+  if (!runway || !stage || !track || !card) return;
 
-  const vw = viewport.clientWidth || window.innerWidth;
-  const isMobile = vw <= 768;
-  const cardWidth = cards[0].el.offsetWidth || (isMobile ? 280 : 460);
-  const cardHeight = cards[0].el.offsetHeight || cardWidth;
+  const stageW = stage.clientWidth || window.innerWidth;
+  const stageH = stage.clientHeight || window.innerHeight;
+  const scrollableDist = Math.max(1, runway.offsetHeight - stageH);
+  const maxTranslate = Math.max(0, track.scrollWidth - stageW);
 
-  // Fanvoro Signature Arc Geometry:
-  // Lush overlapping curved spacing that dynamically spreads edge-to-edge across wide screens
-  const overlapFactor = isMobile ? 0.8 : 0.86;
-  const baseSpacing = cardWidth * overlapFactor;
-  const dynamicSpread = 1 + Math.min(1, dragSpread) * 0.22;
-  const spacing = baseSpacing * dynamicSpread * unfoldProgress;
+  let targetProgress = worksList.length > 1 ? idx / (worksList.length - 1) : 0;
+  if (maxTranslate > 0) {
+    const cardCenterInTrack = card.el.offsetLeft + card.el.offsetWidth / 2;
+    const desiredTranslate = clamp(cardCenterInTrack - stageW / 2, 0, maxTranslate);
+    targetProgress = desiredTranslate / maxTranslate;
+  }
 
-  // Parabolic downward curve drop along left/right wings + tangent fan angle
-  const arcDrop = cardHeight * (isMobile ? 0.088 : 0.095) * unfoldProgress;
-  const fanAngleDeg = (isMobile ? 8.5 : 10) * unfoldProgress;
-  const kineticLean = Math.max(-6, Math.min(6, -velocity * 1.8));
+  const runwayDocTop = runway.getBoundingClientRect().top + window.scrollY;
+  // Account for the 3% lead/tail hold so jumping lands squarely inside active scroll travel
+  const rawTargetProgress = 0.03 + targetProgress * 0.94;
+  const targetScrollY = runwayDocTop + rawTargetProgress * scrollableDist;
 
-  // Find hovered card's relative offset for neighbor parting
-  const hoveredRel =
-    hoveredIdx >= 0 && hoveredIdx < cards.length && !fanvoro.isDragging
-      ? getSignedOffset(hoveredIdx, currentPos)
-      : null;
+  smoothScrollTo(targetScrollY, {
+    duration: 1.15,
+    immediate: !smooth
+  });
+}
 
-  for (let i = 0; i < cards.length; i++) {
-    const card = cards[i];
-    const rel = getSignedOffset(i, currentPos);
-    const absRel = Math.abs(rel);
+function stepCard(dir) {
+  const baseIdx = hp.lastActiveIdx >= 0 ? hp.lastActiveIdx : 0;
+  scrollToCard(baseIdx + dir, true);
+}
 
-    // Compute smooth per-card hover lift & neighbor parting offsets
-    const isThisHovered = i === hoveredIdx && !fanvoro.isDragging;
-    let targetPart = 0;
-    if (hoveredRel !== null && !isThisHovered) {
-      const diff = rel - hoveredRel;
-      if (Math.abs(diff) > 0.1 && Math.abs(diff) < 2.2) {
-        const push = Math.exp(-(diff * diff) / 1.8) * (isMobile ? 14 : 34);
-        targetPart = diff > 0 ? push : -push;
+/**
+ * Core 60/120fps Horizontal Parallax CMS animation loop.
+ * Computes sticky runway scroll progress, applies inertial horizontal translation,
+ * counter-shifts each card's 125%-overscan inner media layer, and modulates distance saturation.
+ */
+function tickHorizontalParallax(now) {
+  const { runway, stage, track, progressFill, cards, layout } = hp;
+  if (!runway || !stage || !track || cards.length === 0) {
+    hp.rafId = null;
+    return;
+  }
+
+  if (!layout.valid) {
+    measureParallaxLayout();
+  }
+
+  const dt = hp.lastFrameTime
+    ? Math.min((now - hp.lastFrameTime) / 1000, 0.05)
+    : 1 / 60;
+  hp.lastFrameTime = now;
+
+  const { stageW, stageH, scrollableDist, maxTranslate, runwayDocTop } = layout;
+  const runwayTop = runwayDocTop - window.scrollY;
+  const runwayBottom = runwayTop + scrollableDist + stageH;
+  const isNearViewport = runwayBottom > -120 && runwayTop < stageH + 120;
+
+  const rawScroll = scrollableDist > 0 ? clamp(-runwayTop / scrollableDist, 0, 1) : 0;
+  const rawProgress = clamp((rawScroll - 0.03) / 0.94, 0, 1);
+  const targetX = -rawProgress * maxTranslate;
+
+  if (!hp.initialized || !isNearViewport) {
+    // Snap immediately when completely off-screen so offscreen parallax NEVER runs 95 tail frames
+    // while the visitor is interacting with #work or #about!
+    hp.currentX = targetX;
+    hp.initialized = true;
+  } else {
+    const alpha = 1 - Math.pow(1 - PARALLAX_CONFIG.ease, dt * 60);
+    hp.currentX += (targetX - hp.currentX) * alpha;
+    if (Math.abs(targetX - hp.currentX) < 0.08) {
+      hp.currentX = targetX;
+    }
+  }
+
+  const nextTrackX = Math.round(hp.currentX * 100) / 100;
+  if (hp.lastAppliedX !== nextTrackX) {
+    hp.lastAppliedX = nextTrackX;
+    track.style.transform = `translate3d(${nextTrackX}px, 0, 0)`;
+
+    const smoothProgress = maxTranslate > 0 ? clamp(-hp.currentX / maxTranslate, 0, 1) : rawProgress;
+    if (progressFill) {
+      progressFill.style.transform = `scaleX(${smoothProgress.toFixed(4)})`;
+    }
+
+    const stageCenter = stageW * 0.5;
+    const halfStage = stageCenter || 1;
+    let closestIdx = 0;
+    let closestDist = Infinity;
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      const cardCenter = (card.centerInTrack || 0) + hp.currentX;
+      const norm = clamp((cardCenter - stageCenter) / halfStage, -1, 1);
+      const absNorm = norm < 0 ? -norm : norm;
+
+      if (absNorm < closestDist) {
+        closestDist = absNorm;
+        closestIdx = i;
+      }
+
+      const nextParallax = (-norm * PARALLAX_CONFIG.parallaxPct).toFixed(2);
+      if (card.mediaLayer && card.lastParallax !== nextParallax) {
+        card.lastParallax = nextParallax;
+        card.mediaLayer.style.transform = `translate3d(${nextParallax}%, 0, 0)`;
+      }
+
+      // Pure GPU compositor opacity focus (eliminates 7x GPU filter:saturate render surfaces!)
+      const nextOp = clamp(1 - PARALLAX_CONFIG.desaturate * 0.85 * absNorm, 0.7, 1).toFixed(2);
+      if (card.mediaLayer && card.lastOp !== nextOp) {
+        card.lastOp = nextOp;
+        card.mediaLayer.style.opacity = nextOp;
       }
     }
 
-    const targetLift = isThisHovered ? (isMobile ? -10 : -24) : 0;
-    const targetScaleBoost = isThisHovered ? 0.045 : 0;
-
-    card.hoverLift += (targetLift - card.hoverLift) * 0.16;
-    card.hoverPart += (targetPart - card.hoverPart) * 0.14;
-    card.hoverScale += (targetScaleBoost - card.hoverScale) * 0.16;
-
-    // Fanvoro Curved Arc Position & Rotation
-    const x = rel * spacing + card.hoverPart;
-    const y = rel * rel * arcDrop + card.hoverLift;
-    const rotBase = rel * fanAngleDeg + kineticLean;
-    const rot = isThisHovered ? rotBase * 0.55 : rotBase;
-    const scale = Math.max(0.74, 1.04 - absRel * 0.085) + card.hoverScale;
-
-    // Visibility fade smoothly behind the back of the circular wrap
-    let opacity = 1;
-    if (absRel > 2.45) {
-      opacity = Math.max(0, 1 - (absRel - 2.45) * 1.9);
-    }
-
-    // Layered depth: center card cleanly in front, hovered card boosted slightly
-    const zIndex = Math.round(60 - absRel * 12) + (isThisHovered ? 8 : 0);
-
-    // Subtle tonal depth for receding side cards
-    const brightness = isThisHovered
-      ? 1.04
-      : Math.max(0.68, 1.0 - absRel * 0.11);
-
-    card.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-    card.el.style.zIndex = String(zIndex);
-    card.el.style.opacity = opacity.toFixed(3);
-    card.el.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
-    card.el.style.filter = `brightness(${brightness.toFixed(3)})`;
-
-    // Horizontal inner poster parallax (moves gently counter to arc position)
-    if (card.img) {
-      const parallaxPx = Math.max(-32, Math.min(32, -rel * (isMobile ? 10 : 18)));
-      card.img.style.transform = `translate3d(${parallaxPx.toFixed(2)}px, 0, 0) scale(${isThisHovered ? 1.06 : 1.01})`;
-    }
+    syncActiveWorkHUD(closestIdx, isNearViewport);
   }
 
-  // Keep active caption synced smoothly to nearest center card
-  const nearestIdx = getWrappedIndex(currentPos);
-  syncActiveCaption(nearestIdx, true);
-}
-
-/**
- * 60fps spring-damped physics tick for Fanvoro drag, momentum, hover parting & snap.
- */
-function tickFanvoro(now) {
-  const dt = fanvoro.lastFrameTime
-    ? Math.min((now - fanvoro.lastFrameTime) / 1000, 0.05)
-    : 1 / 60;
-  fanvoro.lastFrameTime = now;
-
-  if (!fanvoro.isDragging) {
-    // Spring toward snapped targetPos
-    const stiffness = 115;
-    const damping = 16.5;
-    const diff = fanvoro.targetPos - fanvoro.currentPos;
-    fanvoro.velocity += (diff * stiffness - fanvoro.velocity * damping) * dt;
-    fanvoro.currentPos += fanvoro.velocity * dt;
-  }
-
-  // Smooth kinetic spread response based on speed
-  const targetSpread = Math.min(1, Math.abs(fanvoro.velocity) * 0.22 + (fanvoro.isDragging ? 0.38 : 0));
-  const spreadEase = 1 - Math.exp(-10 * dt);
-  fanvoro.dragSpread += (targetSpread - fanvoro.dragSpread) * spreadEase;
-
-  applyFanvoroTransforms();
-
-  // Check if all motion (position, velocity, dragSpread, hover easing) has settled
-  const posSettled =
-    !fanvoro.isDragging &&
-    Math.abs(fanvoro.targetPos - fanvoro.currentPos) < 0.0008 &&
-    Math.abs(fanvoro.velocity) < 0.004 &&
-    fanvoro.dragSpread < 0.005;
-
-  const hoverSettled = fanvoro.cards.every(
-    (c, idx) =>
-      Math.abs(
-        c.hoverLift -
-          (idx === fanvoro.hoveredIdx && !fanvoro.isDragging ? (window.innerWidth <= 768 ? -10 : -24) : 0)
-      ) < 0.15 &&
-      Math.abs(c.hoverPart) < (fanvoro.hoveredIdx === -1 ? 0.15 : 999)
-  );
-
-  if (!posSettled || !hoverSettled || fanvoro.hoveredIdx !== -1 || fanvoro.isDragging) {
-    fanvoro.rafId = requestAnimationFrame(tickFanvoro);
+  if (isNearViewport && Math.abs(targetX - hp.currentX) > 0.08) {
+    hp.rafId = requestAnimationFrame(tickHorizontalParallax);
   } else {
-    fanvoro.currentPos = fanvoro.targetPos;
-    fanvoro.velocity = 0;
-    fanvoro.dragSpread = 0;
-    applyFanvoroTransforms();
-    fanvoro.rafId = null;
-    fanvoro.lastFrameTime = 0;
+    hp.rafId = null;
   }
 }
 
-function ensureFanvoroLoop() {
-  if (!fanvoro.rafId) {
-    fanvoro.lastFrameTime = performance.now();
-    fanvoro.rafId = requestAnimationFrame(tickFanvoro);
+function startParallaxLoop() {
+  if (!hp.rafId) {
+    hp.lastFrameTime = performance.now();
+    hp.rafId = requestAnimationFrame(tickHorizontalParallax);
   }
 }
 
 /**
- * Builds the 7 Fanvoro curved video cards & progress dots.
+ * Dynamically populates the Horizontal Parallax CMS track from worksList (7 Vimeo films)
+ * and builds quick-jump progress indicators.
  */
-function renderFanvoroGallery() {
-  const track = document.getElementById('fanvoro-track');
-  const dotsWrap = document.getElementById('fanvoro-dots');
-  const prevBtn = document.getElementById('fanvoro-prev');
-  const nextBtn = document.getElementById('fanvoro-next');
+function renderHorizontalParallaxCMS() {
+  const track = document.getElementById('hparallax-track');
+  const dotsWrap = document.getElementById('hparallax-dots');
   if (!track) return;
 
   track.innerHTML = '';
   if (dotsWrap) dotsWrap.innerHTML = '';
 
-  fanvoro.currentPos = 0;
-  fanvoro.targetPos = 0;
-  fanvoro.velocity = 0;
-  fanvoro.dragSpread = 0;
-  fanvoro.hoveredIdx = -1;
-  fanvoro.lastActiveIdx = -1;
-  fanvoro.previewIdx = -1;
+  hp.initialized = false;
+  hp.lastActiveIdx = -1;
+  hp.previewIdx = -1;
 
-  fanvoro.cards = worksList.map((work, idx) => {
+  hp.cards = worksList.map((work, idx) => {
     const card = document.createElement('article');
-    card.className = 'fanvoro-card';
+    card.className = 'hparallax-card';
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('tabindex', '0');
     card.dataset.index = String(idx);
     card.dataset.vimeoId = work.vimeoId;
-    card.setAttribute('aria-label', `${work.title} — ${work.category}`);
+    card.setAttribute('aria-label', `${work.title} — ${work.category}. Press Enter or click to watch film.`);
 
     card.innerHTML = `
-      <div class="fanvoro-media">
+      <div class="hparallax-media-layer" aria-hidden="true">
         <img
           src="${work.thumbnail}"
-          alt="${work.vimeoTitle} — cinematography frame"
-          class="fanvoro-img"
-          loading="${idx < 3 || idx === worksList.length - 1 ? 'eager' : 'lazy'}"
+          alt="${work.vimeoTitle} — cinematography still"
+          class="hparallax-img"
+          loading="eager"
+          decoding="async"
           draggable="false"
         />
-        <div class="fanvoro-video-layer" aria-hidden="true"></div>
-        <div class="fanvoro-scrim" aria-hidden="true"></div>
-        <button
-          type="button"
-          class="fanvoro-play-badge"
-          aria-label="Play ${work.title}"
-        >
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
-          </svg>
-        </button>
-        <div class="fanvoro-card-top">
-          <span class="fanvoro-card-idx">${work.index}</span>
-          <span class="fanvoro-card-runtime">${work.runtime}</span>
-        </div>
-        <div class="fanvoro-card-bottom">
-          <span class="fanvoro-card-cat">${work.category}</span>
-          <h4 class="fanvoro-card-title">${work.title}</h4>
+        <div class="hparallax-video-layer"></div>
+      </div>
+      <div class="hparallax-scrim" aria-hidden="true"></div>
+      <div class="hparallax-play-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
+        </svg>
+      </div>
+      <div class="hparallax-card-bottom">
+        <div class="hparallax-caption-col">
+          <span class="hparallax-card-cat">${work.category}</span>
+          <h3 class="hparallax-card-title">${work.title}</h3>
         </div>
       </div>
     `;
 
-    card.addEventListener('pointerenter', () => {
-      if (fanvoro.isDragging) return;
-      fanvoro.hoveredIdx = idx;
-      ensureFanvoroLoop();
-    });
-
-    card.addEventListener('pointerleave', () => {
-      if (fanvoro.hoveredIdx === idx) {
-        fanvoro.hoveredIdx = -1;
-        ensureFanvoroLoop();
-      }
-    });
-
-    const playBtn = card.querySelector('.fanvoro-play-badge');
-    if (playBtn) {
-      playBtn.addEventListener('click', (e) => {
-        if (fanvoro.didDrag) return;
-        e.stopPropagation();
-        openLightbox(idx);
-      });
-    }
-
     card.addEventListener('click', () => {
-      if (fanvoro.didDrag) return;
-      const rel = Math.abs(getSignedOffset(idx, fanvoro.currentPos));
-      if (rel < 0.35) {
+      if (hp.didDrag) return;
+      openLightbox(idx);
+    });
+
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
         openLightbox(idx);
-      } else {
-        goToIndex(idx);
       }
     });
 
@@ -528,339 +467,270 @@ function renderFanvoroGallery() {
 
     return {
       el: card,
-      img: card.querySelector('.fanvoro-img'),
-      videoLayer: card.querySelector('.fanvoro-video-layer'),
+      mediaLayer: card.querySelector('.hparallax-media-layer'),
+      img: card.querySelector('.hparallax-img'),
+      videoLayer: card.querySelector('.hparallax-video-layer'),
       work,
-      index: idx,
-      hoverLift: 0,
-      hoverPart: 0,
-      hoverScale: 0
+      index: idx
     };
   });
 
-  // Render clickable progress dots for all 7 films
-  fanvoro.dots = [];
+  // Render clickable jump indicators for all 7 films
+  hp.dots = [];
   if (dotsWrap) {
     worksList.forEach((work, idx) => {
       const dot = document.createElement('button');
       dot.type = 'button';
-      dot.className = 'fanvoro-dot';
+      dot.className = 'hparallax-dot';
       dot.setAttribute('role', 'tab');
-      dot.setAttribute('aria-label', `Go to ${work.title}`);
-      dot.addEventListener('click', () => goToIndex(idx));
+      dot.setAttribute('aria-label', `Jump to ${work.title}`);
+      dot.addEventListener('click', () => scrollToCard(idx, true));
       dotsWrap.appendChild(dot);
-      fanvoro.dots.push(dot);
+      hp.dots.push(dot);
     });
   }
 
-  const single = worksList.length <= 1;
-  if (prevBtn) prevBtn.disabled = single;
-  if (nextBtn) nextBtn.disabled = single;
-
-  syncActiveCaption(0, false);
-  applyFanvoroTransforms();
+  syncActiveWorkHUD(0, false);
 }
 
 /**
- * Observes when #fanvoro-showcase enters/leaves viewport so Vimeo card previews
- * only stream while the Featured Works arc is visible.
+ * Observes when #hparallax-runway is inside/near viewport so live Vimeo card previews
+ * only stream while Featured Works is visible.
  */
-function initShowcaseVisibilityObserver() {
-  const showcase = document.getElementById('fanvoro-showcase');
-  if (!showcase || typeof IntersectionObserver === 'undefined') {
-    fanvoro.inViewport = true;
-    scheduleActiveVideoPreview(getWrappedIndex(fanvoro.currentPos));
+function initVisibilityObserver() {
+  const runway = document.getElementById('hparallax-runway');
+  if (!runway || typeof IntersectionObserver === 'undefined') {
+    hp.inViewport = true;
+    scheduleActiveVideoPreview(Math.max(0, hp.lastActiveIdx));
     return;
   }
 
   const observer = new IntersectionObserver(
     (entries) => {
       const visible = entries.some((entry) => entry.isIntersecting);
-      if (visible === fanvoro.inViewport) return;
-      fanvoro.inViewport = visible;
+      if (visible === hp.inViewport) return;
+      hp.inViewport = visible;
 
-      if (visible && !fanvoro.isLightboxOpen) {
-        scheduleActiveVideoPreview(getWrappedIndex(fanvoro.currentPos));
+      if (visible && !hp.isLightboxOpen) {
+        measureParallaxLayout();
+        startParallaxLoop();
+        scheduleActiveVideoPreview(Math.max(0, hp.lastActiveIdx));
       } else if (!visible) {
         clearAllCardPreviews();
       }
     },
-    { rootMargin: '180px 0px', threshold: 0.05 }
+    { rootMargin: '0px 0px', threshold: 0.02 }
   );
 
-  observer.observe(showcase);
+  observer.observe(runway);
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (hp.inViewport) {
+        startParallaxLoop();
+      }
+    },
+    { passive: true }
+  );
 }
 
 /**
- * Binds pointer drag/swipe, momentum flick, horizontal wheel, arrow buttons & keyboard controls.
+ * Binds intuitive multi-input controls on top of the native pinned vertical scroll:
+ * prev/next jump buttons, horizontal mouse drag-to-scrub, horizontal trackpad swipe, and arrow keys.
  */
-function initFanvoroInteractions() {
-  const viewport = document.getElementById('fanvoro-viewport');
-  const prevBtn = document.getElementById('fanvoro-prev');
-  const nextBtn = document.getElementById('fanvoro-next');
-  const openBtn = document.getElementById('fanvoro-open-btn');
+function initParallaxInteractions() {
+  hp.runway = document.getElementById('hparallax-runway');
+  hp.stage = document.getElementById('hparallax-stage');
+  hp.track = document.getElementById('hparallax-track');
+  hp.progressFill = document.getElementById('hparallax-progress-fill');
 
-  fanvoro.viewport = viewport;
-  fanvoro.track = document.getElementById('fanvoro-track');
+  const prevBtn = document.getElementById('hparallax-prev');
+  const nextBtn = document.getElementById('hparallax-next');
 
-  if (prevBtn) prevBtn.addEventListener('click', () => stepGallery(-1));
-  if (nextBtn) nextBtn.addEventListener('click', () => stepGallery(1));
-  if (openBtn) {
-    openBtn.addEventListener('click', () => {
-      openLightbox(getWrappedIndex(fanvoro.currentPos));
-    });
-  }
+  if (prevBtn) prevBtn.addEventListener('click', () => stepCard(-1));
+  if (nextBtn) nextBtn.addEventListener('click', () => stepCard(1));
 
-  if (viewport) {
-    viewport.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
-      fanvoro.isPointerDown = true;
-      fanvoro.isDragging = false;
-      fanvoro.didDrag = false;
-      fanvoro.hasCapture = false;
-      fanvoro.pointerId = e.pointerId;
-      fanvoro.dragStartX = e.clientX;
-      fanvoro.dragStartY = e.clientY;
-      fanvoro.dragLastX = e.clientX;
-      fanvoro.dragStartPos = fanvoro.currentPos;
-      fanvoro.dragLastTime = performance.now();
-      fanvoro.velocity = 0;
+  const stage = hp.stage;
+  if (stage) {
+    // Mouse drag horizontally -> maps smoothly into runway vertical scroll
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (e.target.closest('button')) return;
+
+      hp.isPointerDown = true;
+      hp.isDragging = false;
+      hp.didDrag = false;
+      hp.pointerId = e.pointerId;
+      hp.dragStartX = e.clientX;
+      hp.dragStartY = e.clientY;
+      hp.dragLastX = e.clientX;
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!fanvoro.isPointerDown) return;
-      if (fanvoro.pointerId !== null && e.pointerId !== fanvoro.pointerId) return;
+      if (!hp.isPointerDown || e.pointerId !== hp.pointerId) return;
 
-      const dxTotal = e.clientX - fanvoro.dragStartX;
-      const dyTotal = e.clientY - fanvoro.dragStartY;
+      const dxTotal = e.clientX - hp.dragStartX;
+      const dyTotal = e.clientY - hp.dragStartY;
 
-      // Only engage dragging & pointer capture once movement passes the click threshold,
-      // so tapping/clicking the center Play icon or any card always delivers native click events!
-      if (!fanvoro.isDragging) {
+      if (!hp.isDragging) {
         if (Math.abs(dxTotal) < 8 && Math.abs(dyTotal) < 8) return;
-        // If predominantly vertical scroll on touch/trackpad, let the page scroll naturally
-        if (Math.abs(dyTotal) > Math.abs(dxTotal) * 1.25) {
-          fanvoro.isPointerDown = false;
-          fanvoro.pointerId = null;
+        if (Math.abs(dyTotal) > Math.abs(dxTotal) * 1.2) {
+          hp.isPointerDown = false;
+          hp.pointerId = null;
           return;
         }
-        fanvoro.isDragging = true;
-        fanvoro.didDrag = true;
-        fanvoro.hoveredIdx = -1;
-        viewport.classList.add('is-dragging');
-        if (!fanvoro.hasCapture) {
-          try {
-            viewport.setPointerCapture(e.pointerId);
-            fanvoro.hasCapture = true;
-          } catch {
-            // Pointer capture optional
-          }
-        }
-        ensureFanvoroLoop();
+        hp.isDragging = true;
+        hp.didDrag = true;
+        stage.classList.add('is-dragging');
       }
 
-      const now = performance.now();
-      const dtSec = Math.max(0.008, (now - fanvoro.dragLastTime) / 1000);
-      const dxStep = e.clientX - fanvoro.dragLastX;
+      const dxStep = e.clientX - hp.dragLastX;
+      hp.dragLastX = e.clientX;
 
-      const cardW = fanvoro.cards[0]?.el.offsetWidth || 340;
-      const pxPerStep = cardW * 0.78;
-      let nextPos = fanvoro.dragStartPos - dxTotal / pxPerStep;
+      if (!hp.layout.valid) measureParallaxLayout();
+      const maxTranslate = Math.max(1, hp.layout.maxTranslate);
+      const scrollableDist = Math.max(1, hp.layout.scrollableDist);
+      const scrollRatio = scrollableDist / maxTranslate;
 
-      if (!isCircular()) {
-        const maxIdx = Math.max(0, worksList.length - 1);
-        if (nextPos < 0) nextPos = nextPos * 0.25;
-        if (nextPos > maxIdx) nextPos = maxIdx + (nextPos - maxIdx) * 0.25;
-      }
-
-      const instVelocity = -(dxStep / pxPerStep) / dtSec;
-      fanvoro.velocity = fanvoro.velocity * 0.55 + instVelocity * 0.45;
-      fanvoro.currentPos = nextPos;
-      fanvoro.targetPos = nextPos;
-      fanvoro.dragLastX = e.clientX;
-      fanvoro.dragLastTime = now;
+      nudgeSmoothScroll(-dxStep * scrollRatio * 1.15);
+      startParallaxLoop();
     });
 
-    const releaseDrag = (e) => {
-      if (!fanvoro.isPointerDown) return;
-      if (fanvoro.pointerId !== null && e.pointerId !== undefined && e.pointerId !== fanvoro.pointerId) return;
+    const endDrag = (e) => {
+      if (!hp.isPointerDown) return;
+      if (e.pointerId !== undefined && hp.pointerId !== null && e.pointerId !== hp.pointerId) return;
 
-      const wasDragging = fanvoro.isDragging;
-      const pid = fanvoro.pointerId;
-      fanvoro.isPointerDown = false;
-      fanvoro.isDragging = false;
-      fanvoro.pointerId = null;
+      const wasDragging = hp.isDragging;
+      hp.isPointerDown = false;
+      hp.isDragging = false;
+      hp.pointerId = null;
+      stage.classList.remove('is-dragging');
 
-      if (fanvoro.hasCapture && pid !== null) {
-        try {
-          viewport.releasePointerCapture(pid);
-        } catch {
-          // Ignore if already released
-        }
-        fanvoro.hasCapture = false;
+      if (wasDragging) {
+        setTimeout(() => {
+          hp.didDrag = false;
+        }, 60);
+      } else {
+        hp.didDrag = false;
       }
-
-      viewport.classList.remove('is-dragging');
-
-      if (!wasDragging) {
-        fanvoro.didDrag = false;
-        return;
-      }
-
-      // Apply inertia flick projection before snapping cleanly to nearest card
-      const projected = fanvoro.currentPos + fanvoro.velocity * 0.16;
-      let snapped = Math.round(projected);
-
-      if (!isCircular()) {
-        snapped = Math.max(0, Math.min(worksList.length - 1, snapped));
-      }
-
-      fanvoro.targetPos = snapped;
-      ensureFanvoroLoop();
-
-      // Clear didDrag right after the post-drag click tick
-      setTimeout(() => {
-        fanvoro.didDrag = false;
-      }, 60);
     };
 
-    window.addEventListener('pointerup', releaseDrag);
-    window.addEventListener('pointercancel', releaseDrag);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
 
-    // Horizontal trackpad wheel spins Fanvoro smoothly without hijacking vertical scroll
-    viewport.addEventListener(
+    // Trackpad horizontal swipe smoothly scrolls through the pinned runway
+    stage.addEventListener(
       'wheel',
       (e) => {
         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 3) return;
         e.preventDefault();
-
-        const cardW = fanvoro.cards[0]?.el.offsetWidth || 340;
-        const deltaSteps = e.deltaX / (cardW * 0.9);
-        let nextTarget = fanvoro.targetPos + deltaSteps;
-
-        if (!isCircular()) {
-          nextTarget = Math.max(0, Math.min(worksList.length - 1, nextTarget));
-        }
-        fanvoro.targetPos = nextTarget;
-        ensureFanvoroLoop();
-
-        clearTimeout(fanvoro.wheelSnapTimer);
-        fanvoro.wheelSnapTimer = setTimeout(() => {
-          fanvoro.targetPos = Math.round(fanvoro.targetPos);
-          if (!isCircular()) {
-            fanvoro.targetPos = Math.max(0, Math.min(worksList.length - 1, fanvoro.targetPos));
-          }
-          ensureFanvoroLoop();
-        }, 140);
+        nudgeSmoothScroll(e.deltaX * 0.9);
       },
       { passive: false }
     );
 
-    // Keyboard navigation when Fanvoro viewport is focused
-    viewport.addEventListener('keydown', (e) => {
+    // Keyboard navigation when stage is focused
+    stage.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        stepGallery(-1);
+        stepCard(-1);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        stepGallery(1);
-      } else if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openLightbox(getWrappedIndex(fanvoro.currentPos));
+        stepCard(1);
       }
     });
   }
 
-  // Re-layout arc cleanly on viewport resize
+  // Refresh ScrollTrigger bounds on resize
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      applyFanvoroTransforms();
-    }, 60);
+      hp.layout.valid = false;
+      hp.lastAppliedX = undefined;
+      measureParallaxLayout();
+      startParallaxLoop();
+      ScrollTrigger.refresh();
+    }, 100);
   });
 }
 
 /**
- * Seamless Hero -> Featured Works ScrollTrigger Choreography + Scroll-Driven Fan Unfold.
+ * Seamless Hero -> Featured Works Two-Phase Curtain Overlay + Lift Choreography.
+ * Phase 1 (scroll 0 -> wave reaches middle of viewport): Landing Page stays pinned in place
+ * while Wave 1 rises smoothly over its lower half like a liquid curtain overlay.
+ * Phase 2 (wave passes middle -> clears viewport top): Landing Page catches the wave's
+ * upward momentum and glides smoothly upward with subtle 3D parallax depth.
  */
 function initHeroToWorkChoreography() {
-  const heroStage = document.getElementById('hero-scroll-stage');
   const heroTitle = document.getElementById('hero-portfolio-title-wrapper');
   const avatarInner = document.getElementById('hero-avatar-inner');
-  const middleInner = document.getElementById('middle-image-inner');
   const scrollCue = document.getElementById('hero-scroll-cue');
-  const bridgeLine = document.getElementById('works-bridge-line');
   const worksHeader = document.getElementById('works-header');
-  const fanvoroShowcase = document.getElementById('fanvoro-showcase');
 
-  if (heroStage) {
-    const heroExitTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: heroStage,
-        start: 'top top',
-        end: 'bottom top',
-        scrub: 0.9,
-        invalidateOnRefresh: true
-      }
-    });
-
-    if (scrollCue) {
-      heroExitTl.fromTo(
-        scrollCue,
-        { opacity: 1, y: 0, xPercent: -50 },
-        { opacity: 0, y: 14, xPercent: -50, duration: 0.22, ease: 'power1.out', immediateRender: false },
-        0
-      );
-    }
-
-    if (heroTitle) {
-      heroExitTl.fromTo(
-        heroTitle,
-        { xPercent: -50, yPercent: -50, y: 0, scale: 1, opacity: 1 },
-        { xPercent: -50, yPercent: -50, y: -95, scale: 1.07, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
-        0
-      );
-    }
-
-    if (avatarInner) {
-      heroExitTl.fromTo(
-        avatarInner,
-        { y: 0, scale: 1, opacity: 1 },
-        { y: -78, scale: 0.88, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
-        0
-      );
-    }
-
-    if (middleInner) {
-      heroExitTl.fromTo(
-        middleInner,
-        { y: 0, rotation: 0, scale: 1, opacity: 1 },
-        { y: -80, rotation: -6, scale: 0.9, opacity: 0, duration: 1, ease: 'none', immediateRender: false },
-        0
-      );
-    }
-  }
-
-  // Optical vertical hairline draws downward right from hero lens into Featured Works
-  if (bridgeLine) {
+  if (scrollCue) {
     gsap.fromTo(
-      bridgeLine,
-      { scaleY: 0, transformOrigin: 'top center' },
+      scrollCue,
+      { opacity: 1, xPercent: -50 },
       {
-        scaleY: 1,
-        ease: 'none',
+        opacity: 0,
+        xPercent: -50,
+        ease: 'power1.out',
+        immediateRender: false,
         scrollTrigger: {
-          trigger: '#work',
-          start: 'top 92%',
-          end: 'top 42%',
-          scrub: 0.7
+          trigger: '#featured-works',
+          start: 'top bottom',
+          end: 'top 76%',
+          scrub: 0.4,
+          invalidateOnRefresh: true
         }
       }
     );
   }
 
-  // Editorial header glides smoothly upward
+  // Phase 2: Once Wave 1 reaches the middle of the Landing Page, lift the hero smoothly upward
+  const heroLiftTl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '#featured-works',
+      start: 'top 48%',
+      end: 'top -32%',
+      scrub: 0.45,
+      invalidateOnRefresh: true
+    }
+  });
+
+  if (heroTitle) {
+    heroLiftTl.fromTo(
+      heroTitle,
+      { xPercent: -50, yPercent: -50, y: 0 },
+      {
+        xPercent: -50,
+        yPercent: -50,
+        y: () => -window.innerHeight * 0.42,
+        duration: 1,
+        ease: 'power1.in',
+        immediateRender: false
+      },
+      0
+    );
+  }
+
+  if (avatarInner) {
+    heroLiftTl.fromTo(
+      avatarInner,
+      { y: 0 },
+      {
+        y: () => -window.innerHeight * 0.50,
+        duration: 1,
+        ease: 'power1.in',
+        immediateRender: false
+      },
+      0
+    );
+  }
+
+  // Centered editorial header glides smoothly upward
   if (worksHeader) {
     gsap.fromTo(
       worksHeader.children,
@@ -879,36 +749,13 @@ function initHeroToWorkChoreography() {
       }
     );
   }
-
-  // Scroll-Driven Fanvoro Deck Unfold: cards fan open into the curved arc as you scroll in!
-  if (fanvoroShowcase) {
-    const unfoldObj = { progress: 0.35 };
-    fanvoro.unfoldProgress = unfoldObj.progress;
-    applyFanvoroTransforms();
-
-    const unfoldTween = gsap.to(unfoldObj, {
-      progress: 1,
-      ease: 'power2.out',
-      onUpdate: () => {
-        fanvoro.unfoldProgress = unfoldObj.progress;
-        applyFanvoroTransforms();
-      },
-      scrollTrigger: {
-        trigger: fanvoroShowcase,
-        start: 'top 95%',
-        end: 'top 42%',
-        scrub: 0.65
-      }
-    });
-    fanvoro.unfoldTrigger = unfoldTween.scrollTrigger;
-  }
 }
 
 /**
- * Cinema Screening Lightbox Modal Controls (Full Interactive Vimeo Embed)
+ * Cinema Screening Lightbox Modal Controls (Full Interactive Vimeo Embed & High-Res Still Frames)
  */
 function updateLightboxContent() {
-  const work = worksList[activeLightboxIndex];
+  const work = activeLightboxCollection[activeLightboxIndex];
   if (!work) return;
 
   const dialogEl = document.getElementById('lightbox-dialog');
@@ -921,8 +768,9 @@ function updateLightboxContent() {
   const titleEl = document.getElementById('lightbox-title');
 
   const idxText = String(activeLightboxIndex + 1).padStart(2, '0');
-  const totalText = String(worksList.length).padStart(2, '0');
+  const totalText = String(activeLightboxCollection.length).padStart(2, '0');
   const isLandscape = work.orientation === 'landscape';
+  const isStill = work.type === 'still' || !work.embedBase;
 
   if (counterEl) counterEl.textContent = `${idxText} / ${totalText}`;
   if (formatEl) formatEl.textContent = work.format;
@@ -933,32 +781,46 @@ function updateLightboxContent() {
   if (stageEl) {
     stageEl.classList.toggle('is-landscape', isLandscape);
     stageEl.classList.toggle('is-vertical', !isLandscape);
+    stageEl.classList.toggle('is-still', isStill);
   }
   if (posterEl) {
     posterEl.src = work.thumbnail;
-    posterEl.alt = work.vimeoTitle;
+    posterEl.alt = work.vimeoTitle || work.title;
   }
   if (iframeEl) {
-    iframeEl.src = buildLightboxEmbedUrl(work);
-    iframeEl.title = work.vimeoTitle;
+    if (isStill) {
+      iframeEl.src = 'about:blank';
+      iframeEl.style.display = 'none';
+    } else {
+      iframeEl.style.display = 'block';
+      iframeEl.src = buildLightboxEmbedUrl(work);
+      iframeEl.title = work.vimeoTitle || work.title;
+    }
   }
-  if (metaEl) metaEl.textContent = `${work.category} • ${work.runtime} • ${work.role}`;
+  if (metaEl) metaEl.textContent = work.runtime ? `${work.category} • ${work.runtime}` : work.category;
   if (titleEl) titleEl.textContent = work.title;
 }
 
-function openLightbox(index) {
+export function openCollectionLightbox(collection, index = 0) {
   const modal = document.getElementById('work-lightbox');
-  if (!modal || !worksList[index]) return;
+  if (!modal || !Array.isArray(collection) || !collection[index]) return;
 
-  fanvoro.isLightboxOpen = true;
+  hp.isLightboxOpen = true;
   clearAllCardPreviews();
 
+  activeLightboxCollection = collection;
+  activeLightboxSyncsParallax = collection === worksList;
   activeLightboxIndex = index;
   updateLightboxContent();
 
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.classList.add('lightbox-open');
+  pauseSmoothScroll();
+}
+
+function openLightbox(index) {
+  openCollectionLightbox(worksList, index);
 }
 
 function closeLightbox() {
@@ -967,17 +829,18 @@ function closeLightbox() {
 
   const iframeEl = document.getElementById('lightbox-iframe');
   if (iframeEl) {
-    // Unload Vimeo player immediately so audio stops cleanly
-    iframeEl.src = '';
+    // Unload Vimeo player cleanly without reloading the host document via empty src=""
+    iframeEl.src = 'about:blank';
   }
 
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('lightbox-open');
+  resumeSmoothScroll();
 
-  fanvoro.isLightboxOpen = false;
-  if (fanvoro.inViewport) {
-    scheduleActiveVideoPreview(getWrappedIndex(fanvoro.currentPos));
+  hp.isLightboxOpen = false;
+  if (hp.inViewport) {
+    scheduleActiveVideoPreview(Math.max(0, hp.lastActiveIdx));
   }
 }
 
@@ -986,17 +849,27 @@ function initLightbox() {
   if (!modal) return;
 
   const backdrop = document.getElementById('lightbox-backdrop');
+  const dialog = document.getElementById('lightbox-dialog');
   const closeBtn = document.getElementById('lightbox-close');
   const prevBtn = document.getElementById('lightbox-prev');
   const nextBtn = document.getElementById('lightbox-next');
 
   if (backdrop) backdrop.addEventListener('click', closeLightbox);
+  if (dialog) {
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeLightbox();
+    });
+  }
   if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
 
   const stepLightbox = (dir) => {
-    activeLightboxIndex = (activeLightboxIndex + dir + worksList.length) % worksList.length;
+    const len = activeLightboxCollection.length;
+    if (len === 0) return;
+    activeLightboxIndex = (activeLightboxIndex + dir + len) % len;
     updateLightboxContent();
-    goToIndex(activeLightboxIndex);
+    if (activeLightboxSyncsParallax) {
+      scrollToCard(activeLightboxIndex, false);
+    }
   };
 
   if (prevBtn) prevBtn.addEventListener('click', () => stepLightbox(-1));
@@ -1018,21 +891,32 @@ function initLightbox() {
  * Smooth anchor navigation for header links & scroll buttons
  */
 function initHeaderAndNavigation() {
-  const scrollToWork = (e) => {
-    const workSection = document.getElementById('work');
-    if (!workSection) return;
-    e.preventDefault();
-    workSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const bindSmoothScroll = (el, targetId) => {
+    if (!el) return;
+    el.addEventListener('click', (e) => {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      e.preventDefault();
+      smoothScrollTo(target, { duration: 1.45 });
+    });
   };
 
-  const workNavLink = document.querySelector('a.nav-link[href="#work"]');
-  const scrollCue = document.getElementById('hero-scroll-cue');
-  if (workNavLink) workNavLink.addEventListener('click', scrollToWork);
-  if (scrollCue) scrollCue.addEventListener('click', scrollToWork);
+  bindSmoothScroll(document.querySelector('a.nav-link[href="#work"]'), 'work');
+  bindSmoothScroll(document.querySelector('a.nav-link[href="#about"]'), 'about');
+  bindSmoothScroll(document.querySelector('a.nav-link[href="#contact"]'), 'contact');
+  const heroScrollCue = document.getElementById('hero-scroll-cue');
+  if (heroScrollCue) {
+    heroScrollCue.addEventListener('click', (e) => {
+      const surface = document.querySelector('#featured-works .featured-works-surface') || document.getElementById('featured-works');
+      if (!surface) return;
+      e.preventDefault();
+      smoothScrollTo(surface, { duration: 1.5 });
+    });
+  }
 
   const scrollToTop = (e) => {
     e.preventDefault();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    smoothScrollTo(0, { duration: 1.55 });
   };
 
   const brandLogo = document.getElementById('brand-logo');
@@ -1042,14 +926,16 @@ function initHeaderAndNavigation() {
 }
 
 /**
- * Public entry point initializing the seamless Hero Extension & Fanvoro Curved Gallery.
+ * Public entry point initializing the seamless Hero Extension & Horizontal Parallax CMS Gallery.
  */
 export function initFeaturedWorks() {
   initVimeoMessageBridge();
-  initFanvoroInteractions();
-  renderFanvoroGallery();
-  initShowcaseVisibilityObserver();
+  initParallaxInteractions();
+  renderHorizontalParallaxCMS();
+  initVisibilityObserver();
   initHeroToWorkChoreography();
   initLightbox();
   initHeaderAndNavigation();
+  startParallaxLoop();
+  ScrollTrigger.refresh();
 }
