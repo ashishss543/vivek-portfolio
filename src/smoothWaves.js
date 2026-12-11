@@ -9,7 +9,10 @@ import { getSmoothScrollVelocity } from './smoothScroll.js';
  */
 export function initSmoothWaves() {
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  if (reducedMotion) return;
+  const isCoarseTouch =
+    window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 768;
+  // On mobile touch devices, keep the sculpted SVG wave dividers static for zero per-frame scroll overhead
+  if (reducedMotion || isCoarseTouch) return;
 
   const waveConfigs = [
     {
@@ -65,6 +68,7 @@ export function initSmoothWaves() {
   };
 
   let lastTime = performance.now();
+  let isTicking = false;
 
   const applyWaveTransforms = (bulge) => {
     const scrollY = window.scrollY || 0;
@@ -111,7 +115,7 @@ export function initSmoothWaves() {
     }
   };
 
-  gsap.ticker.add(() => {
+  const onTick = () => {
     const now = performance.now();
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
@@ -132,15 +136,28 @@ export function initSmoothWaves() {
       Math.abs(spring.bulgeVel) > 0.4;
 
     if (!inMotion) {
-      if (spring.isResting) return;
-      spring.bulge = 0;
-      spring.bulgeVel = 0;
-      spring.isResting = true;
-      applyWaveTransforms(0);
+      if (!spring.isResting) {
+        spring.bulge = 0;
+        spring.bulgeVel = 0;
+        spring.isResting = true;
+        applyWaveTransforms(0);
+      }
+      gsap.ticker.remove(onTick);
+      isTicking = false;
       return;
     }
 
     spring.isResting = false;
     applyWaveTransforms(spring.bulge);
-  });
+  };
+
+  const wakeWaves = () => {
+    if (!isTicking) {
+      isTicking = true;
+      lastTime = performance.now();
+      gsap.ticker.add(onTick);
+    }
+  };
+
+  window.addEventListener('scroll', wakeWaves, { passive: true });
 }

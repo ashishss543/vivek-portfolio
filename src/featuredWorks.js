@@ -124,6 +124,13 @@ function clearAllCardPreviews() {
 function scheduleActiveVideoPreview(activeIdx) {
   clearTimeout(hp.previewTimer);
 
+  // On mobile/touch devices, skip heavy background Vimeo iframes inside swipe cards so touch scrolling
+  // stays 60fps; cards show crisp full-bleed Vimeo stills and open the full Vimeo Cinema Lightbox on tap.
+  if (isMobileCarousel() || isCoarseTouchDevice()) {
+    clearAllCardPreviews();
+    return;
+  }
+
   if (!hp.inViewport || hp.isLightboxOpen) {
     clearAllCardPreviews();
     return;
@@ -264,23 +271,49 @@ function isMobileCarousel() {
   return Boolean(window.matchMedia?.('(max-width: 768px)')?.matches);
 }
 
+function isCoarseTouchDevice() {
+  return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+}
+
+const mobileCarouselMetrics = {
+  viewportW: 0,
+  maxScroll: 0,
+  cardCenters: [],
+  valid: false
+};
+
+function measureMobileCarousel() {
+  const viewport = document.getElementById('hparallax-viewport');
+  const { cards } = hp;
+  if (!viewport || cards.length === 0) return;
+
+  mobileCarouselMetrics.viewportW = viewport.clientWidth || window.innerWidth;
+  mobileCarouselMetrics.maxScroll = Math.max(0, viewport.scrollWidth - mobileCarouselMetrics.viewportW);
+  mobileCarouselMetrics.cardCenters = cards.map((c) => c.el.offsetLeft + c.el.offsetWidth * 0.5);
+  mobileCarouselMetrics.valid = true;
+}
+
 function syncMobileCarouselState() {
   const viewport = document.getElementById('hparallax-viewport');
   const { progressFill, cards } = hp;
   if (!viewport || cards.length === 0) return;
 
-  const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-  const prog = maxScroll > 0 ? clamp(viewport.scrollLeft / maxScroll, 0, 1) : 0;
+  if (!mobileCarouselMetrics.valid) {
+    measureMobileCarousel();
+  }
+
+  const { viewportW, maxScroll, cardCenters } = mobileCarouselMetrics;
+  const scrollLeft = viewport.scrollLeft;
+  const prog = maxScroll > 0 ? clamp(scrollLeft / maxScroll, 0, 1) : 0;
   if (progressFill) {
     progressFill.style.transform = `scaleX(${prog.toFixed(4)})`;
   }
 
-  const vpCenter = viewport.scrollLeft + viewport.clientWidth * 0.5;
+  const vpCenter = scrollLeft + viewportW * 0.5;
   let closestIdx = 0;
   let closestDist = Infinity;
-  for (let i = 0; i < cards.length; i++) {
-    const c = cards[i].el;
-    const dist = Math.abs(c.offsetLeft + c.offsetWidth * 0.5 - vpCenter);
+  for (let i = 0; i < cardCenters.length; i++) {
+    const dist = Math.abs(cardCenters[i] - vpCenter);
     if (dist < closestDist) {
       closestDist = dist;
       closestIdx = i;
@@ -480,6 +513,7 @@ function renderHorizontalParallaxCMS() {
   hp.lastActiveIdx = -1;
   hp.previewIdx = -1;
 
+  const useCompactThumb = isMobileCarousel();
   hp.cards = worksList.map((work, idx) => {
     const card = document.createElement('article');
     card.className = 'hparallax-card';
@@ -489,13 +523,18 @@ function renderHorizontalParallaxCMS() {
     card.dataset.vimeoId = work.vimeoId;
     card.setAttribute('aria-label', `${work.title} — ${work.category}. Press Enter or click to watch film.`);
 
+    const thumbSrc =
+      useCompactThumb && typeof work.thumbnail === 'string'
+        ? work.thumbnail.replace('-d_1280', '-d_640').replace('-d_960', '-d_640')
+        : work.thumbnail;
+
     card.innerHTML = `
       <div class="hparallax-media-layer" aria-hidden="true">
         <img
-          src="${work.thumbnail}"
+          src="${thumbSrc}"
           alt="${work.vimeoTitle} — cinematography still"
           class="hparallax-img"
-          loading="eager"
+          loading="${idx < 2 ? 'eager' : 'lazy'}"
           decoding="async"
           draggable="false"
         />
@@ -576,9 +615,14 @@ function initVisibilityObserver() {
       hp.inViewport = visible;
 
       if (visible && !hp.isLightboxOpen) {
-        measureParallaxLayout();
-        startParallaxLoop();
-        scheduleActiveVideoPreview(Math.max(0, hp.lastActiveIdx));
+        if (isMobileCarousel()) {
+          if (!mobileCarouselMetrics.valid) measureMobileCarousel();
+          syncMobileCarouselState();
+        } else {
+          measureParallaxLayout();
+          startParallaxLoop();
+          scheduleActiveVideoPreview(Math.max(0, hp.lastActiveIdx));
+        }
       } else if (!visible) {
         clearAllCardPreviews();
       }
@@ -591,6 +635,8 @@ function initVisibilityObserver() {
   window.addEventListener(
     'scroll',
     () => {
+      // On mobile horizontal swipe carousel, vertical window scroll never moves the horizontal track
+      if (isMobileCarousel()) return;
       if (hp.inViewport) {
         startParallaxLoop();
       }
@@ -723,17 +769,28 @@ function initParallaxInteractions() {
     });
   }
 
-  // Refresh ScrollTrigger bounds on resize
+  // Refresh ScrollTrigger bounds on genuine width/desktop resizes (ignore mobile URL-bar height shifts!)
+  let lastResizeW = window.innerWidth;
   let resizeTimer = null;
   window.addEventListener('resize', () => {
+    if ((isMobileCarousel() || isCoarseTouchDevice()) && window.innerWidth === lastResizeW) {
+      return;
+    }
+    lastResizeW = window.innerWidth;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       hp.layout.valid = false;
+      mobileCarouselMetrics.valid = false;
       hp.lastAppliedX = undefined;
-      measureParallaxLayout();
-      startParallaxLoop();
+      if (isMobileCarousel()) {
+        measureMobileCarousel();
+        syncMobileCarouselState();
+      } else {
+        measureParallaxLayout();
+        startParallaxLoop();
+      }
       ScrollTrigger.refresh();
-    }, 100);
+    }, 120);
   });
 }
 
@@ -749,6 +806,7 @@ function initHeroToWorkChoreography() {
   const avatarInner = document.getElementById('hero-avatar-inner');
   const scrollCue = document.getElementById('hero-scroll-cue');
   const worksHeader = document.getElementById('works-header');
+  const isTouch = isCoarseTouchDevice() || isMobileCarousel();
 
   if (scrollCue) {
     gsap.fromTo(
@@ -763,7 +821,7 @@ function initHeroToWorkChoreography() {
           trigger: '#featured-works',
           start: 'top bottom',
           end: 'top 76%',
-          scrub: 0.4,
+          scrub: isTouch ? true : 0.4,
           invalidateOnRefresh: true
         }
       }
@@ -776,7 +834,7 @@ function initHeroToWorkChoreography() {
       trigger: '#featured-works',
       start: 'top 48%',
       end: 'top -32%',
-      scrub: 0.45,
+      scrub: isTouch ? true : 0.45,
       invalidateOnRefresh: true
     }
   });

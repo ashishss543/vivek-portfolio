@@ -12,7 +12,10 @@ import { initSmoothScroll, resumeSmoothScroll } from './smoothScroll.js';
 import { initSmoothWaves } from './smoothWaves.js';
 
 function startApp() {
-  // Initialize weightless Lenis inertial smooth scroll (paused during preloader)
+  // Prevent mobile browser URL-bar height changes from forcing mid-scroll ScrollTrigger refreshes
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  // Initialize weightless Lenis inertial smooth scroll (desktop only; paused during preloader)
   initSmoothScroll({ startPaused: true });
 
   // Ensure clean pre-reveal state behind the Smooth Preloader curtain

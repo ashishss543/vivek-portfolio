@@ -94,10 +94,28 @@ function initCategoryPage() {
             `
             ).join('')}
           </nav>
+
+          ${
+            Array.isArray(category.groups) && category.groups.length > 1
+              ? `<nav class="category-subnav" aria-label="Jump to section">
+                  ${category.groups
+                    .map(
+                      (g, gi) => `
+                    <a href="#group-${g.id}" class="category-subnav-link">
+                      <span class="category-subnav-idx">${String(gi + 1).padStart(2, '0')}</span>
+                      <span>${g.name}</span>
+                      <span class="category-subnav-count">(${g.items.length})</span>
+                    </a>
+                  `
+                    )
+                    .join('')}
+                </nav>`
+              : ''
+          }
         </header>
 
         <!-- Dedicated Category Works Gallery -->
-        <section class="category-gallery-section" aria-label="${category.name} Works">
+        <section class="category-gallery-section" id="category-gallery-section" aria-label="${category.name} Works">
           <div class="category-works-grid" id="category-works-grid"></div>
         </section>
 
@@ -167,52 +185,54 @@ function initCategoryPage() {
     </div>
   `;
 
-  // Populate only this category's works
-  const grid = document.getElementById('category-works-grid');
+  // Populate only this category's works (supports grouped subsections or single flat gallery)
+  const gallerySection = document.getElementById('category-gallery-section');
+  const defaultGrid = document.getElementById('category-works-grid');
   const items = category.items;
-  const verticalCount = items.filter((it) => it.orientation === 'vertical').length;
-  const isVerticalCollection =
-    items.length >= 3 && verticalCount >= Math.ceil(items.length * 0.75);
-  if (isVerticalCollection) {
-    grid.classList.add('is-vertical-grid');
-    if (items.length === 3) {
-      grid.classList.add('is-cols-3');
-    }
-  }
   let activeIndex = 0;
 
-  items.forEach((item, idx) => {
+  const isVerticalList = (list) => {
+    const verticalCount = list.filter((it) => it.orientation === 'vertical').length;
+    return list.length >= 1 && verticalCount >= Math.ceil(list.length * 0.75);
+  };
+
+  const renderCardInto = (gridEl, item, globalIdx, localIdx, verticalWall, listLength) => {
     const card = document.createElement('article');
-    const leadClass = !isVerticalCollection && idx === 0 ? 'is-lead' : '';
+    const leadClass = !verticalWall && localIdx === 0 && listLength % 2 === 1 ? 'is-lead' : '';
     const wideClass = item.wideInGrid ? 'is-wide-feature' : '';
     card.className = `category-work-card ${leadClass} ${wideClass}`.trim();
     card.setAttribute('tabindex', '0');
     card.setAttribute('role', 'button');
     card.setAttribute(
       'aria-label',
-      `${item.title} — ${category.name}. ${item.type === 'video' ? 'Click to watch film.' : 'Click to inspect frame.'}`
+      `${item.title} — ${item.groupName || category.name}. ${item.type === 'video' ? 'Click to watch film.' : 'Click to inspect frame.'}`
     );
 
     const isVideo = item.type === 'video' && Boolean(item.vimeoId);
+    const hasThumb = typeof item.thumbnail === 'string' && item.thumbnail.length > 0;
     const cardThumb =
-      !item.wideInGrid && isVerticalCollection && typeof item.thumbnail === 'string' && item.thumbnail.includes('-d_1280')
+      hasThumb && !item.wideInGrid && verticalWall && item.thumbnail.includes('-d_1280')
         ? item.thumbnail.replace('-d_1280', '-d_640')
         : item.thumbnail;
 
     card.innerHTML = `
-      <div class="category-work-media">
-        <img
-          src="${cardThumb}"
-          alt="${item.vimeoTitle || item.title}"
-          class="work-item-img"
-          loading="${idx < 4 ? 'eager' : 'lazy'}"
-          decoding="async"
-          draggable="false"
-        />
+      <div class="category-work-media ${hasThumb ? '' : 'is-no-thumb'}">
+        ${
+          hasThumb
+            ? `<img
+                src="${cardThumb}"
+                alt="${item.vimeoTitle || item.title}"
+                class="work-item-img"
+                loading="${globalIdx < 4 ? 'eager' : 'lazy'}"
+                decoding="async"
+                draggable="false"
+              />`
+            : ''
+        }
         <div class="work-item-scrim" aria-hidden="true"></div>
         ${
           isVideo
-            ? `<div class="work-item-play" aria-hidden="true">
+            ? `<div class="work-item-play ${hasThumb ? '' : 'is-always-visible'}" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
                   <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
                 </svg>
@@ -229,16 +249,75 @@ function initCategoryPage() {
       </div>
     `;
 
-    card.addEventListener('click', () => openLightbox(idx));
+    card.addEventListener('click', () => openLightbox(globalIdx));
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        openLightbox(idx);
+        openLightbox(globalIdx);
       }
     });
 
-    grid.appendChild(card);
-  });
+    gridEl.appendChild(card);
+    return card;
+  };
+
+  const renderedCards = [];
+
+  if (Array.isArray(category.groups) && category.groups.length > 0 && gallerySection) {
+    gallerySection.innerHTML = '';
+    let globalCursor = 0;
+
+    category.groups.forEach((group, groupIdx) => {
+      const groupItems = group.items || [];
+      if (groupItems.length === 0) return;
+
+      const block = document.createElement('div');
+      block.className = 'category-group-block';
+      block.id = `group-${group.id}`;
+
+      const unit = groupItems.length === 1 ? 'film' : 'films';
+      const numLabel = String(groupIdx + 1).padStart(2, '0');
+      block.innerHTML = `
+        <div class="category-group-header">
+          <div class="category-group-title-wrap">
+            <span class="category-group-index">${numLabel}</span>
+            <h2 class="category-group-title">${group.name}</h2>
+          </div>
+          <span class="category-group-count">${groupItems.length} ${unit}</span>
+        </div>
+        <div class="category-works-grid"></div>
+      `;
+
+      const groupGrid = block.querySelector('.category-works-grid');
+      const verticalWall = isVerticalList(groupItems);
+      if (verticalWall) {
+        groupGrid.classList.add('is-vertical-grid');
+        if (groupItems.length === 3) {
+          groupGrid.classList.add('is-cols-3');
+        }
+      }
+
+      groupItems.forEach((item, localIdx) => {
+        const card = renderCardInto(groupGrid, item, globalCursor, localIdx, verticalWall, groupItems.length);
+        renderedCards.push(card);
+        globalCursor += 1;
+      });
+
+      gallerySection.appendChild(block);
+    });
+  } else if (defaultGrid) {
+    const verticalWall = isVerticalList(items);
+    if (verticalWall) {
+      defaultGrid.classList.add('is-vertical-grid');
+      if (items.length === 3) {
+        defaultGrid.classList.add('is-cols-3');
+      }
+    }
+    items.forEach((item, idx) => {
+      const card = renderCardInto(defaultGrid, item, idx, idx, verticalWall, items.length);
+      renderedCards.push(card);
+    });
+  }
 
   // Full-Screen Borderless Screening Overlay Logic
   const modal = document.getElementById('work-lightbox');
@@ -268,8 +347,15 @@ function initCategoryPage() {
     stageEl.classList.toggle('is-vertical', !isLandscape);
     stageEl.classList.toggle('is-still', isStill);
 
-    posterEl.src = work.thumbnail;
-    posterEl.alt = work.vimeoTitle || work.title;
+    if (work.thumbnail) {
+      posterEl.style.display = '';
+      posterEl.src = work.thumbnail;
+      posterEl.alt = work.vimeoTitle || work.title;
+    } else {
+      posterEl.style.display = 'none';
+      posterEl.removeAttribute('src');
+      posterEl.alt = '';
+    }
 
     if (isStill) {
       iframeEl.src = 'about:blank';
@@ -280,7 +366,8 @@ function initCategoryPage() {
       iframeEl.title = work.vimeoTitle || work.title;
     }
 
-    metaEl.textContent = work.runtime ? `${category.name} • ${work.runtime}` : category.name;
+    const labelPrefix = work.groupName ? `${category.name} / ${work.groupName}` : category.name;
+    metaEl.textContent = work.runtime ? `${labelPrefix} • ${work.runtime}` : labelPrefix;
     titleEl.textContent = work.title;
   }
 
@@ -349,11 +436,11 @@ function initCategoryPage() {
       { opacity: 1, y: 0, duration: 0.75, stagger: 0.08, ease: 'power3.out', clearProps: 'transform,opacity' }
     );
   }
-  if (grid && grid.children.length > 0) {
+  if (renderedCards.length > 0) {
     gsap.fromTo(
-      grid.children,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.72, delay: 0.16, stagger: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' }
+      renderedCards.slice(0, 12),
+      { opacity: 0, y: 26 },
+      { opacity: 1, y: 0, duration: 0.68, delay: 0.14, stagger: 0.06, ease: 'power3.out', clearProps: 'transform,opacity' }
     );
   }
 }

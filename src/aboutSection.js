@@ -14,10 +14,10 @@ export function initAboutSection() {
   if (!aboutSection) return;
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const isTouchMobile =
+    window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 768;
 
-  // 1. Editorial portrait collage subtle parallax & reveal
-  const topLeftInset = aboutSection.querySelector('.about-collage-inset.is-top-left');
-  const bottomRightInset = aboutSection.querySelector('.about-collage-inset.is-bottom-right');
+  // 1. Editorial portrait subtle reveal
   const mainPortrait = aboutSection.querySelector('.about-portrait-main');
 
   if (!reducedMotion) {
@@ -36,40 +36,6 @@ export function initAboutSection() {
             trigger: mainPortrait,
             start: 'top 90%',
             once: true
-          }
-        }
-      );
-    }
-
-    if (topLeftInset) {
-      gsap.fromTo(
-        topLeftInset,
-        { y: 18 },
-        {
-          y: -18,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#about-hero-collage',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.6
-          }
-        }
-      );
-    }
-
-    if (bottomRightInset) {
-      gsap.fromTo(
-        bottomRightInset,
-        { y: 24 },
-        {
-          y: -22,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#about-hero-collage',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.6
           }
         }
       );
@@ -110,26 +76,34 @@ export function initAboutSection() {
     document.getElementById('about-step-4')
   ];
 
-  // Build exact arc-length node thresholds for an SVG spline (works even when display:none on load)
+  // Build exact arc-length node thresholds + a pre-sampled 160-point LUT so scroll updates
+  // perform ZERO SVG getPointAtLength() CPU path walks!
   const buildSplineRig = (pathEl, sparkEl, nodeIds) => {
     if (!pathEl) return null;
     const totalLen = pathEl.getTotalLength() || 1;
+    const samples = 160;
+    const lutX = new Float32Array(samples + 1);
+    const lutY = new Float32Array(samples + 1);
+
+    for (let i = 0; i <= samples; i++) {
+      const pt = pathEl.getPointAtLength((i / samples) * totalLen);
+      lutX[i] = pt.x;
+      lutY[i] = pt.y;
+    }
+
     const findProgressAtPoint = (tx, ty) => {
-      const samples = 240;
-      let bestD = 0;
+      let bestIdx = 0;
       let bestDistSq = Infinity;
       for (let i = 0; i <= samples; i++) {
-        const d = (i / samples) * totalLen;
-        const pt = pathEl.getPointAtLength(d);
-        const dx = pt.x - tx;
-        const dy = pt.y - ty;
+        const dx = lutX[i] - tx;
+        const dy = lutY[i] - ty;
         const distSq = dx * dx + dy * dy;
         if (distSq < bestDistSq) {
           bestDistSq = distSq;
-          bestD = d;
+          bestIdx = i;
         }
       }
-      return bestD / totalLen;
+      return bestIdx / samples;
     };
 
     const nodes = nodeIds.map((id, idx) => {
@@ -139,6 +113,7 @@ export function initAboutSection() {
       const cy = circle ? parseFloat(circle.getAttribute('cy')) : 0;
       return {
         dotEl,
+        lit: false,
         at: circle ? Math.max(0.05, findProgressAtPoint(cx, cy) - 0.015) : (idx + 1) * 0.22
       };
     });
@@ -146,7 +121,22 @@ export function initAboutSection() {
     pathEl.style.strokeDasharray = `${totalLen}`;
     pathEl.style.strokeDashoffset = `${totalLen}`;
 
-    return { pathEl, sparkEl, totalLen, nodes };
+    const baseCx = sparkEl ? parseFloat(sparkEl.getAttribute('cx')) || 0 : 0;
+    const baseCy = sparkEl ? parseFloat(sparkEl.getAttribute('cy')) || 0 : 0;
+
+    return {
+      pathEl,
+      sparkEl,
+      totalLen,
+      samples,
+      lutX,
+      lutY,
+      baseCx,
+      baseCy,
+      nodes,
+      lastDash: '',
+      lastSparkVis: false
+    };
   };
 
   const desktopRig = buildSplineRig(
@@ -163,49 +153,74 @@ export function initAboutSection() {
 
   const mobileMq = window.matchMedia?.('(max-width: 768px)');
   const getActiveRig = () => (mobileMq?.matches && mobileRig ? mobileRig : desktopRig || mobileRig);
+  const stepLitState = stepEls.map(() => false);
 
-  const applyProgress = (p) => {
-    const clamped = Math.max(0, Math.min(1, p));
-    const activeRig = getActiveRig();
+  const applyRigProgress = (rig, clamped) => {
+    if (!rig) return;
+    const nextDash = (rig.totalLen * (1 - clamped)).toFixed(1);
+    if (rig.lastDash !== nextDash) {
+      rig.lastDash = nextDash;
+      rig.pathEl.style.strokeDashoffset = nextDash;
+    }
 
-    // Update both splines cleanly so resizing across 768px stays seamlessly in sync
-    [desktopRig, mobileRig].forEach((rig) => {
-      if (!rig) return;
-      const drawn = clamped * rig.totalLen;
-      rig.pathEl.style.strokeDashoffset = (rig.totalLen - drawn).toFixed(1);
-
-      if (rig.sparkEl) {
-        if (clamped > 0.01 && clamped < 0.995) {
-          const pt = rig.pathEl.getPointAtLength(drawn);
-          rig.sparkEl.setAttribute('cx', pt.x.toFixed(1));
-          rig.sparkEl.setAttribute('cy', pt.y.toFixed(1));
+    if (rig.sparkEl) {
+      const showSpark = clamped > 0.01 && clamped < 0.995;
+      if (showSpark) {
+        const fIdx = clamped * rig.samples;
+        const i0 = Math.min(rig.samples, Math.floor(fIdx));
+        const i1 = Math.min(rig.samples, i0 + 1);
+        const frac = fIdx - i0;
+        const x = rig.lutX[i0] + (rig.lutX[i1] - rig.lutX[i0]) * frac;
+        const y = rig.lutY[i0] + (rig.lutY[i1] - rig.lutY[i0]) * frac;
+        rig.sparkEl.style.transform = `translate3d(${(x - rig.baseCx).toFixed(1)}px, ${(y - rig.baseCy).toFixed(1)}px, 0)`;
+        if (!rig.lastSparkVis) {
           rig.sparkEl.style.opacity = '1';
-        } else {
-          rig.sparkEl.style.opacity = '0';
+          rig.lastSparkVis = true;
         }
+      } else if (rig.lastSparkVis) {
+        rig.sparkEl.style.opacity = '0';
+        rig.lastSparkVis = false;
       }
+    }
 
-      for (let i = 0; i < rig.nodes.length; i++) {
-        const n = rig.nodes[i];
-        if (n.dotEl) n.dotEl.classList.toggle('is-lit', clamped >= n.at);
+    for (let i = 0; i < rig.nodes.length; i++) {
+      const n = rig.nodes[i];
+      const lit = clamped >= n.at;
+      if (n.dotEl && n.lit !== lit) {
+        n.lit = lit;
+        n.dotEl.classList.toggle('is-lit', lit);
       }
-    });
+    }
+  };
 
-    if (activeRig) {
-      for (let i = 0; i < stepEls.length; i++) {
-        const stepEl = stepEls[i];
-        const threshold = activeRig.nodes[i]?.at ?? (i + 1) * 0.22;
-        if (stepEl) stepEl.classList.toggle('is-lit', clamped >= threshold);
+  let lastAppliedProgress = -1;
+  const applyProgress = (p, force = false) => {
+    const clamped = Math.max(0, Math.min(1, p));
+    if (!force && Math.abs(clamped - lastAppliedProgress) < 0.0008) return;
+    lastAppliedProgress = clamped;
+
+    const activeRig = getActiveRig();
+    if (!activeRig) return;
+
+    applyRigProgress(activeRig, clamped);
+
+    for (let i = 0; i < stepEls.length; i++) {
+      const stepEl = stepEls[i];
+      const threshold = activeRig.nodes[i]?.at ?? (i + 1) * 0.22;
+      const lit = clamped >= threshold;
+      if (stepEl && stepLitState[i] !== lit) {
+        stepLitState[i] = lit;
+        stepEl.classList.toggle('is-lit', lit);
       }
     }
   };
 
   if (reducedMotion) {
-    applyProgress(1);
+    applyProgress(1, true);
     return;
   }
 
-  applyProgress(0);
+  applyProgress(0, true);
 
   const state = { progress: 0 };
 
@@ -216,7 +231,7 @@ export function initAboutSection() {
       trigger: processStage,
       start: 'top 78%',
       end: 'bottom 88%',
-      scrub: 0.45,
+      scrub: isTouchMobile ? true : 0.45,
       invalidateOnRefresh: true
     },
     onUpdate: () => {
@@ -226,7 +241,7 @@ export function initAboutSection() {
 
   if (mobileMq?.addEventListener) {
     mobileMq.addEventListener('change', () => {
-      applyProgress(state.progress);
+      applyProgress(state.progress, true);
       ScrollTrigger.refresh();
     });
   }

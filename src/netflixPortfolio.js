@@ -266,6 +266,7 @@ export function renderNetflixPortfolioText() {
   // Preserve spring state across minor resizes
   const prevLetters = scene.letters;
   const newLetters = [];
+  const supportsHover = Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches);
 
   const pushWingSprites = (wingObj, wingWord, wingStartCssX, startIdx) => {
     wingObj.spans.forEach(([pxStart, pxEnd], localIdx) => {
@@ -281,14 +282,17 @@ export function renderNetflixPortfolioText() {
       const bCtx = baseSprite.getContext('2d');
       bCtx.drawImage(wingObj.canvas, cropX, 0, cropW, cropH, 0, 0, cropW, cropH);
 
-      const hoverSprite = document.createElement('canvas');
-      hoverSprite.width = cropW;
-      hoverSprite.height = cropH;
-      const hCtx = hoverSprite.getContext('2d');
-      hCtx.drawImage(baseSprite, 0, 0);
-      hCtx.globalCompositeOperation = 'source-in';
-      hCtx.fillStyle = hoverColor;
-      hCtx.fillRect(0, 0, cropW, cropH);
+      let hoverSprite = null;
+      if (supportsHover) {
+        hoverSprite = document.createElement('canvas');
+        hoverSprite.width = cropW;
+        hoverSprite.height = cropH;
+        const hCtx = hoverSprite.getContext('2d');
+        hCtx.drawImage(baseSprite, 0, 0);
+        hCtx.globalCompositeOperation = 'source-in';
+        hCtx.fillStyle = hoverColor;
+        hCtx.fillRect(0, 0, cropW, cropH);
+      }
 
       const cssW = cropW / dpr;
       const cssH = cropH / dpr;
@@ -388,7 +392,7 @@ function drawFrame() {
     ctx.drawImage(l.baseSprite, -l.w * 0.5, -l.h * 0.5, l.w, l.h);
 
     // Smooth hover color transition overlay
-    if (l.hoverMix > 0.008) {
+    if (l.hoverSprite && l.hoverMix > 0.008) {
       ctx.globalAlpha = Math.min(1, l.hoverMix);
       ctx.drawImage(l.hoverSprite, -l.w * 0.5, -l.h * 0.5, l.w, l.h);
     }
@@ -548,6 +552,8 @@ export function initNetflixPortfolioText() {
 
   if (!pointerMoveHandler) {
     pointerMoveHandler = (e) => {
+      // Never trigger heavy SVG feGaussianBlur metaball hover filter on mobile touch scroll
+      if (e.pointerType !== 'mouse') return;
       const canvas = scene.canvas;
       if (!canvas) return;
 
@@ -611,12 +617,18 @@ export function initNetflixPortfolioText() {
   }
 
   if (!resizeHandler) {
+    let lastResizeW = window.innerWidth;
     let resizeTimer = null;
     resizeHandler = () => {
+      // Ignore mobile browser URL-bar height-only resizes so scrolling never re-rasterizes 20 canvases
+      const isCoarseOrCompact =
+        window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 768;
+      if (isCoarseOrCompact && window.innerWidth === lastResizeW) return;
+      lastResizeW = window.innerWidth;
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         renderNetflixPortfolioText();
-      }, 60);
+      }, 90);
     };
     window.addEventListener('resize', resizeHandler);
   }

@@ -159,19 +159,12 @@
       <!-- Wave 1 Border: Landing Page (Orchid-Violet) -> Featured Works (Pure Black) -->
       <div class="section-wave-divider is-wave-1" aria-hidden="true">
         <svg class="section-wave-svg" viewBox="0 -44 1440 310" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">
-          <defs>
-            <mask id="wave-1-cutout">
-              <rect y="-44" width="1440" height="310" fill="#ffffff" />
-              <circle id="wave-1-dot-1" cx="91" cy="124" r="21" fill="#000000" />
-              <circle id="wave-1-dot-2" cx="985" cy="177" r="27" fill="#000000" />
-              <circle id="wave-1-dot-3" cx="1053" cy="220" r="10.5" fill="#000000" />
-            </mask>
-          </defs>
+          <!-- Compound evenodd path punches exact circular cutouts with ZERO SVG <mask> CPU rasterization -->
           <path
             id="wave-1-fill"
-            d="M 0 6 C 175 110, 345 174, 504 172 C 660 170, 745 68, 872 67 C 980 66, 1020 116, 1110 114 C 1210 112, 1275 43, 1368 43 C 1405 43, 1425 50, 1440 58 L 1440 266 L 0 266 Z"
+            d="M 0 6 C 175 110, 345 174, 504 172 C 660 170, 745 68, 872 67 C 980 66, 1020 116, 1110 114 C 1210 112, 1275 43, 1368 43 C 1405 43, 1425 50, 1440 58 L 1440 266 L 0 266 Z M 70 124 a 21 21 0 1 0 42 0 a 21 21 0 1 0 -42 0 Z M 958 177 a 27 27 0 1 0 54 0 a 27 27 0 1 0 -54 0 Z M 1042.5 220 a 10.5 10.5 0 1 0 21 0 a 10.5 10.5 0 1 0 -21 0 Z"
             fill="#000000"
-            mask="url(#wave-1-cutout)"
+            fill-rule="evenodd"
           />
         </svg>
       </div>
@@ -307,18 +300,8 @@
           <span class="about-crumb-current">about me</span>
         </div>
 
-        <!-- Portrait Collage Interlocking with Colossal Lowercase "about me" -->
+        <!-- Portrait Interlocking with Colossal Lowercase "about me" -->
         <div class="about-hero-collage" id="about-hero-collage">
-          <figure class="about-collage-inset is-top-left" aria-hidden="true">
-            <img
-              src="https://i.vimeocdn.com/video/2232509385-7ad5c558f02fdcdcb2c85148386640a764480de0f41d9cc5bdcb15c28b6ee0da-d_640?region=us"
-              alt="Still from Noir Editorial"
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-            />
-          </figure>
-
           <figure class="about-portrait-main">
             <img
               src="/assets/vivek-about-portrait.jpg"
@@ -332,16 +315,6 @@
           </figure>
 
           <h2 class="about-colossal-title">about me</h2>
-
-          <figure class="about-collage-inset is-bottom-right" aria-hidden="true">
-            <img
-              src="https://i.vimeocdn.com/video/2228836657-c791904af881a26ef642092ffe6846a2e9e1dbc2f1f5cd5197b54c618f147b85-d_640?region=us"
-              alt="Still from Alba Pasta Bar — Week One"
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-            />
-          </figure>
         </div>
 
         <!-- Location Emblem + Hairline + Manifesto + Right-Offset Editorial Bio -->
@@ -358,15 +331,19 @@
           </div>
 
           <p class="about-manifesto-lead about-manifesto-reveal">
-            i’m vivek, a cinematographer filming commercials, live events, and brand stories.
+            A filmmaker’s perspective.<br />
+            A studio’s approach.
           </p>
 
           <div class="about-bio-columns about-manifesto-reveal">
             <p class="about-bio-para">
-              I work with hospitality, food, and lifestyle brands in Mumbai and beyond, focusing on natural light, movement, and honest atmosphere.
+              I’m Vivek, a cinematographer and filmmaker based in Mumbai, working across food, hospitality, lifestyle, events and commercial productions.
             </p>
             <p class="about-bio-para is-indented">
-              Whether it’s a tabletop campaign, a packed launch night, or a short vertical reel, the aim stays simple: clean frames that hold attention.
+              Through VS Films, I collaborate with brands, agencies and creative teams to turn ideas into compelling visual stories.
+            </p>
+            <p class="about-bio-para is-closing">
+              From the smallest detail to the bigger picture, every frame has a purpose.
             </p>
           </div>
         </div>
@@ -487,40 +464,40 @@
             <li class="about-process-step is-step-1" id="about-step-1">
               <h3 class="about-step-title">
                 <span class="about-step-marker" aria-hidden="true"></span>
-                <span>brief &amp; direction</span>
+                <span>Discover</span>
               </h3>
               <p class="about-step-desc">
-                Understanding the brand, the space, and what the film needs to say before cameras roll.
+                Understanding the brand, vision and objective.
               </p>
             </li>
 
             <li class="about-process-step is-step-2" id="about-step-2">
               <h3 class="about-step-title">
                 <span class="about-step-marker" aria-hidden="true"></span>
-                <span>prep &amp; lighting</span>
+                <span>Create</span>
               </h3>
               <p class="about-step-desc">
-                Shot lists, lens choices, and lighting plans shaped around each location and subject.
+                Developing the visual direction and production approach.
               </p>
             </li>
 
             <li class="about-process-step is-step-3" id="about-step-3">
               <h3 class="about-step-title">
                 <span class="about-step-marker" aria-hidden="true"></span>
-                <span>production</span>
+                <span>Produce</span>
               </h3>
               <p class="about-step-desc">
-                Focused shooting on set to capture both planned setups and unscripted moments.
+                Bringing the concept to life through cinematography and production.
               </p>
             </li>
 
             <li class="about-process-step is-step-4" id="about-step-4">
               <h3 class="about-step-title">
                 <span class="about-step-marker" aria-hidden="true"></span>
-                <span>edit &amp; grade</span>
+                <span>Deliver</span>
               </h3>
               <p class="about-step-desc">
-                Clean pacing, color grading, and final delivery cut for every screen.
+                Editing, colour grading and final execution.
               </p>
             </li>
           </ol>
@@ -540,11 +517,20 @@
           <!-- Left Editorial Column -->
           <div class="contact-intro contact-reveal">
             <h2 class="contact-colossal-title">
-              get in <span class="contact-title-italic">touch.</span>
+              Have something worth <span class="contact-title-italic">capturing?</span>
             </h2>
             <p class="contact-lead">
-              Available for commercials, live events, and brand films in Mumbai and beyond.
+              Let’s talk about your next project.
             </p>
+            <a
+              href="https://wa.me/919152797020?text=Hi%20Vivek%2C%20I%27d%20like%20to%20discuss%20a%20project%20with%20VS%20Films."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="contact-cta-btn"
+            >
+              <span>Start a project</span>
+              <span class="contact-cta-arrow" aria-hidden="true">→</span>
+            </a>
           </div>
 
           <!-- Right Hairline Contact Ledger -->

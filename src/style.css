@@ -84,6 +84,14 @@ body::before {
     linear-gradient(135deg, #33092f 0%, #380b34 45%, #32082c 100%);
 }
 
+body.is-past-hero::before {
+  visibility: hidden;
+}
+
+body.is-past-hero .hero-section {
+  visibility: hidden;
+}
+
 /* Dedicated Work Category Pages use pure black background matching the Work section */
 body[data-work-category] {
   background-color: #000000;
@@ -123,6 +131,11 @@ body.preloader-active {
 .smooth-preloader.is-done {
   display: none;
   pointer-events: none;
+  will-change: auto;
+}
+
+.smooth-preloader.is-done * {
+  will-change: auto !important;
 }
 
 .smooth-preloader-ambient {
@@ -449,7 +462,7 @@ body.is-past-hero .scroll-cue-pulse {
   position: absolute;
   top: 54.5%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   width: 100%;
   display: flex;
   align-items: center;
@@ -1477,6 +1490,107 @@ body.is-past-hero .scroll-cue-pulse {
   gap: clamp(22px, 2.6vw, 36px);
 }
 
+/* Grouped Editorial Subsections inside Category Pages */
+.category-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: 18px;
+}
+
+.category-subnav-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-family: var(--font-editorial);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: rgba(255, 243, 229, 0.66);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 0.24s ease, border-color 0.24s ease;
+}
+
+.category-subnav-link:hover,
+.category-subnav-link:focus-visible {
+  color: #FFF3E5;
+  border-bottom-color: #D8AAE4;
+  outline: none;
+}
+
+.category-subnav-idx {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: 0.96rem;
+  color: #D8AAE4;
+}
+
+.category-subnav-count {
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.7rem;
+  color: rgba(255, 243, 229, 0.42);
+}
+
+.category-group-block {
+  scroll-margin-top: calc(var(--header-height) + 20px);
+}
+
+.category-group-block + .category-group-block {
+  margin-top: clamp(52px, 7vh, 84px);
+}
+
+.category-group-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(18px, 2.6vh, 28px);
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 243, 229, 0.14);
+}
+
+.category-group-title-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.category-group-index {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+  color: #D8AAE4;
+}
+
+.category-group-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: clamp(1.25rem, 2.1vw, 1.85rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #FFF3E5;
+}
+
+.category-group-count {
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: rgba(255, 243, 229, 0.52);
+  white-space: nowrap;
+}
+
+.category-work-media.is-no-thumb {
+  background: radial-gradient(circle at 50% 38%, rgba(150, 57, 163, 0.28) 0%, #140412 78%);
+}
+
+.work-item-play.is-always-visible {
+  opacity: 0.85;
+  transform: translate(-50%, -50%) scale(1);
+}
+
 /* Portrait Cinema Reel Wall for Vertical Film Collections */
 .category-works-grid.is-vertical-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2025,56 +2139,6 @@ body.is-past-hero .scroll-cue-pulse {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-/* Floating Inset Cinema Frames (Top-Left Monochrome & Bottom-Right Vivid Overlap) */
-.about-collage-inset {
-  position: absolute;
-  width: clamp(84px, 9.2vw, 134px);
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  border-radius: 2px;
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(255, 243, 229, 0.16);
-  pointer-events: none;
-  will-change: transform;
-}
-
-.about-collage-inset img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  user-select: none;
-}
-
-.about-collage-inset.is-top-left {
-  top: clamp(-14px, -1vw, -6px);
-  left: clamp(12%, 23%, 28%);
-  z-index: 3;
-}
-
-.about-collage-inset.is-top-left img {
-  filter: grayscale(100%) contrast(1.12);
-}
-
-.about-collage-inset.is-bottom-right {
-  bottom: clamp(54px, 6.2vw, 96px);
-  right: clamp(7%, 11%, 15%);
-  z-index: 4;
-}
-
-.about-collage-inset.is-bottom-right img {
-  filter: saturate(1.35) contrast(1.08);
-}
-
-.about-collage-inset.is-bottom-right::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(184, 114, 203, 0.36) 0%, rgba(150, 57, 163, 0.14) 55%, rgba(0, 0, 0, 0.2) 100%);
-  pointer-events: none;
-}
-
 /* Colossal Tight-Tracked Lowercase Heading Interlocking Across Portrait Bottom */
 .about-colossal-title {
   position: relative;
@@ -2173,6 +2237,11 @@ body.is-past-hero .scroll-cue-pulse {
 
 .about-bio-para.is-indented {
   text-indent: 3.4em;
+}
+
+.about-bio-para.is-closing {
+  margin-top: 4px;
+  color: rgba(255, 243, 229, 0.9);
 }
 
 /* Signature Scroll-Drawn Serpentine "process." Timeline */
@@ -2385,33 +2454,71 @@ body.is-past-hero .scroll-cue-pulse {
 }
 
 .contact-intro {
-  max-width: 460px;
+  max-width: 520px;
 }
 
 .contact-colossal-title {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: clamp(3.1rem, 6.4vw, 5.6rem);
-  line-height: 0.94;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.35rem, 4.4vw, 3.85rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
   color: #FFF3E5;
-  text-transform: lowercase;
+  text-wrap: balance;
 }
 
 .contact-title-italic {
   font-family: 'Instrument Serif', Georgia, serif;
   font-style: italic;
   font-weight: 400;
+  font-size: 1.06em;
   letter-spacing: -0.01em;
   color: #D8AAE4;
 }
 
 .contact-lead {
-  margin-top: clamp(18px, 2.4vh, 26px);
+  margin-top: clamp(16px, 2.2vh, 22px);
   font-family: var(--font-editorial);
-  font-size: clamp(0.94rem, 1.08vw, 1.04rem);
-  line-height: 1.62;
-  color: rgba(255, 243, 229, 0.66);
+  font-size: clamp(0.96rem, 1.12vw, 1.08rem);
+  line-height: 1.6;
+  color: rgba(255, 243, 229, 0.72);
+}
+
+.contact-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(22px, 3vh, 32px);
+  padding: 13px 24px;
+  border-radius: 999px;
+  border: 1px solid #FFF3E5;
+  background: #FFF3E5;
+  color: #160515;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.contact-cta-arrow {
+  display: inline-block;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.28s var(--ease-cinematic);
+}
+
+.contact-cta-btn:hover,
+.contact-cta-btn:focus-visible {
+  background: #D8AAE4;
+  border-color: #D8AAE4;
+  color: #160515;
+  outline: none;
+}
+
+.contact-cta-btn:hover .contact-cta-arrow,
+.contact-cta-btn:focus-visible .contact-cta-arrow {
+  transform: translate3d(4px, 0, 0);
 }
 
 /* Hairline Typographic Contact Ledger */
@@ -2568,8 +2675,17 @@ body.is-past-hero .scroll-cue-pulse {
     padding: 0 20px;
   }
 
+  /* Leaner 2-lobe mobile Hero backdrop preserves identical orchid-violet palette at 60% lower GPU fill cost */
+  body::before {
+    background:
+      radial-gradient(ellipse 68% 52% at 6% 96%, rgba(216, 170, 228, 0.92) 0%, rgba(150, 57, 163, 0.62) 40%, rgba(56, 11, 52, 0) 76%),
+      radial-gradient(ellipse 56% 44% at 14% 48%, rgba(156, 62, 170, 0.65) 0%, rgba(56, 11, 52, 0) 74%),
+      linear-gradient(135deg, #33092f 0%, #380b34 48%, #32082c 100%);
+  }
+
   .brand-logo-img {
     height: 50px;
+    filter: none;
   }
 
   .nav-list {
@@ -2588,14 +2704,20 @@ body.is-past-hero .scroll-cue-pulse {
     height: clamp(295px, 78vw, 420px);
   }
 
+  /* Use stable svh on mobile so address-bar hide/show never triggers layout jumps */
   .hero-scroll-stage {
     height: 155vh;
-    height: 155dvh;
+    height: 155svh;
+  }
+
+  .hero-section {
+    height: 100vh;
+    height: 100svh;
   }
 
   .featured-works-extension {
     margin-top: -55vh;
-    margin-top: -55dvh;
+    margin-top: -55svh;
     padding-top: 0;
   }
 
@@ -2657,6 +2779,17 @@ body.is-past-hero .scroll-cue-pulse {
     height: auto;
     aspect-ratio: 4 / 3;
     scroll-snap-align: center;
+    will-change: auto;
+    contain: layout paint style;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.34);
+  }
+
+  .hparallax-play-badge {
+    will-change: auto;
+  }
+
+  .section-wave-svg {
+    will-change: auto;
   }
 
   .hparallax-media-layer {
@@ -2715,6 +2848,15 @@ body.is-past-hero .scroll-cue-pulse {
 
   .work-archive-surface {
     padding: 28px 0 44px;
+    contain: layout style;
+    background:
+      radial-gradient(ellipse 90% 42% at 24% 38%, rgba(150, 57, 163, 0.14) 0%, rgba(0, 0, 0, 0) 72%),
+      #000000;
+  }
+
+  /* Replace 3 giant overlapping orb DOM layers with single subtle surface glow on mobile */
+  .work-glass-ambient {
+    display: none;
   }
 
   .work-archive-header {
@@ -2729,6 +2871,42 @@ body.is-past-hero .scroll-cue-pulse {
   .work-category-card {
     min-height: 196px;
     border-radius: 22px;
+    will-change: auto;
+    contain: layout paint style;
+    background: linear-gradient(
+      158deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(216, 170, 228, 0.06) 28%,
+      rgba(16, 8, 22, 0.72) 72%,
+      rgba(184, 114, 203, 0.09) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+
+  /* Fold sheen into card background & remove offscreen opacity group on rim for single-pass mobile paint */
+  .work-card-glass-sheen {
+    display: none;
+  }
+
+  .work-card-glass-rim {
+    opacity: 1;
+    border-color: rgba(255, 255, 255, 0.1);
+    border-top-color: rgba(255, 255, 255, 0.36);
+    border-left-color: rgba(255, 255, 255, 0.2);
+    border-bottom-color: rgba(216, 170, 228, 0.24);
+    border-right-color: rgba(216, 170, 228, 0.14);
+  }
+
+  .work-card-wipe,
+  .work-card-glass-sheen,
+  .work-card-glass-glare,
+  .work-card-glass-rim,
+  .work-card-big-num,
+  .work-card-big-num::after,
+  .work-card-head,
+  .work-card-footer,
+  .work-card-arrow {
+    will-change: auto;
   }
 
   .work-card-inner {
@@ -2758,10 +2936,12 @@ body.is-past-hero .scroll-cue-pulse {
 
   .about-editorial-section {
     padding-top: 52px;
+    contain: layout style;
   }
 
   .contact-editorial-section {
     padding-top: 56px;
+    contain: layout style;
   }
 
   .contact-container {
@@ -2817,18 +2997,6 @@ body.is-past-hero .scroll-cue-pulse {
   }
 
   /* Responsive Editorial About Section */
-  .about-collage-inset.is-top-left {
-    left: 2%;
-    top: -10px;
-    width: 74px;
-  }
-
-  .about-collage-inset.is-bottom-right {
-    right: 2%;
-    bottom: 34px;
-    width: 74px;
-  }
-
   .about-colossal-title {
     margin-top: -22px;
     font-size: clamp(3.4rem, 16vw, 5.2rem);
@@ -2963,5 +3131,27 @@ body.is-past-hero .scroll-cue-pulse {
 
   .hparallax-dot.active {
     width: 32px;
+  }
+}
+
+/* Strip unused desktop pointer-hover overlays & layer promotions on pure touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .work-card-wipe,
+  .work-card-glass-glare,
+  .work-card-big-num::after {
+    display: none;
+  }
+
+  .work-category-card,
+  .work-card-glass-sheen,
+  .work-card-glass-rim,
+  .work-card-big-num,
+  .work-card-head,
+  .work-card-footer,
+  .work-card-arrow,
+  .hparallax-card,
+  .hparallax-play-badge,
+  .section-wave-svg {
+    will-change: auto;
   }
 }

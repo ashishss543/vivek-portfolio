@@ -1,10 +1,11 @@
-import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
 let lenisInstance = null;
+let lenisInitStarted = false;
+let desiredPaused = false;
 let tickerCallback = null;
 let fallbackLastScrollY = 0;
 let fallbackVelocity = 0;
@@ -47,42 +48,54 @@ export const WEIGHTLESS_EASE = createCubicBezier(0.625, 0.05, 0, 1);
  * stay 100% frame-locked with zero dual-RAF drift.
  */
 export function initSmoothScroll({ startPaused = false } = {}) {
-  if (lenisInstance) return lenisInstance;
+  if (lenisInstance || lenisInitStarted) return lenisInstance;
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const isCoarseTouch = window.matchMedia?.('(pointer: coarse)')?.matches;
-  // Let mobile/tablet touch devices use 100% native OS inertial scrolling with zero JS resistance
+  // Let mobile/tablet touch devices use 100% native OS inertial scrolling without even loading Lenis
   if (reducedMotion || isCoarseTouch) return null;
 
-  lenisInstance = new Lenis({
-    lerp: 0.095,
-    smoothWheel: true,
-    wheelMultiplier: 1.0,
-    touchMultiplier: 1.8,
-    infinite: false,
-    autoRaf: false
-  });
+  lenisInitStarted = true;
+  desiredPaused = Boolean(startPaused);
 
-  lenisInstance.on('scroll', ScrollTrigger.update);
+  import('lenis')
+    .then(({ default: Lenis }) => {
+      if (lenisInstance) return;
+      lenisInstance = new Lenis({
+        lerp: 0.095,
+        smoothWheel: true,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.8,
+        infinite: false,
+        autoRaf: false
+      });
 
-  tickerCallback = (time) => {
-    lenisInstance?.raf(time * 1000);
-  };
-  gsap.ticker.add(tickerCallback);
-  gsap.ticker.lagSmoothing(0);
+      lenisInstance.on('scroll', ScrollTrigger.update);
 
-  if (startPaused) {
-    lenisInstance.stop();
-  }
+      tickerCallback = (time) => {
+        lenisInstance?.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerCallback);
+      gsap.ticker.lagSmoothing(0);
 
-  return lenisInstance;
+      if (desiredPaused) {
+        lenisInstance.stop();
+      }
+    })
+    .catch(() => {
+      lenisInitStarted = false;
+    });
+
+  return null;
 }
 
 export function pauseSmoothScroll() {
+  desiredPaused = true;
   lenisInstance?.stop();
 }
 
 export function resumeSmoothScroll() {
+  desiredPaused = false;
   lenisInstance?.start();
   ScrollTrigger.refresh();
 }

@@ -179,6 +179,8 @@ export async function loadRefinedHy3DModel() {
   const loader = new GLTFLoader();
   const dracoLoader = new DRACOLoader();
   dracoLoader.setDecoderPath('/draco/');
+  const isTouchMobile = window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 768;
+  dracoLoader.setWorkerLimit(isTouchMobile ? 2 : 4);
   loader.setDRACOLoader(dracoLoader);
 
   let gltf;
@@ -190,16 +192,27 @@ export async function loadRefinedHy3DModel() {
 
   const modelRoot = gltf.scene;
   modelRoot.updateMatrixWorld(true);
-  const rawBox = new THREE.Box3().setFromObject(modelRoot);
+
+  // Compute exact world bounding box in O(1) from mesh bounding boxes (8 corners per mesh)
+  // instead of Box3.setFromObject(), which loops over all 1.3M vertices on the main thread!
+  const rawBox = new THREE.Box3();
+  const cornerBox = new THREE.Box3();
+  modelRoot.traverse((child) => {
+    if (!child.isMesh || !child.geometry) return;
+    if (!child.geometry.boundingBox) {
+      child.geometry.computeBoundingBox();
+    }
+    if (child.geometry.boundingBox) {
+      cornerBox.copy(child.geometry.boundingBox).applyMatrix4(child.matrixWorld);
+      rawBox.union(cornerBox);
+    }
+  });
   const hasGeometry = !rawBox.isEmpty();
   const rawSize = hasGeometry ? rawBox.getSize(new THREE.Vector3()) : new THREE.Vector3(1, 1, 1);
   const rawCenter = hasGeometry ? rawBox.getCenter(new THREE.Vector3()) : new THREE.Vector3(0, 0, 0);
 
   modelRoot.traverse((child) => {
     if (!child.isMesh) return;
-    if (child.geometry && !child.geometry.boundingBox) {
-      child.geometry.computeBoundingBox();
-    }
     const meshBox = (child.geometry && child.geometry.boundingBox) || rawBox;
     if (child.material) {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -303,19 +316,41 @@ export function initHeroAvatar3D(options = {}) {
   backRimRight.position.set(3.8, 1.6, -3.6);
   scene.add(backRimRight);
 
+  let rigGroup = null;
+  let materialUniformsList = [];
+  let mixer = null;
+  let rafId = null;
+  let modelLoadStarted = false;
+  let isMobileScrolling = false;
+  let isTouchDown = false;
+  let mobileScrollResumeTimer = null;
+
+  const isCoarseMobile = () =>
+    Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) || window.innerWidth <= 768;
+
+  let lastCanvasW = 0;
+  let lastCanvasH = 0;
   const updateSize = () => {
     const w = container.clientWidth || 640;
     const h = container.clientHeight || 640;
+    if (w === lastCanvasW && h === lastCanvasH) return;
+    lastCanvasW = w;
+    lastCanvasH = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (rigGroup) renderer.render(scene, camera);
   };
   updateSize();
 
+  let lastViewportW = window.innerWidth;
   let resizeTimer = null;
   window.addEventListener('resize', () => {
+    // Ignore mobile browser URL-bar height-only resizes so scrolling never reallocates WebGL buffers
+    if (isCoarseMobile() && window.innerWidth === lastViewportW) return;
+    lastViewportW = window.innerWidth;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(updateSize, 50);
+    resizeTimer = setTimeout(updateSize, 80);
   });
 
   // Preserved cursor-responsive head/neck spring physics, idle animation & click-to-nod
@@ -330,12 +365,15 @@ export function initHeroAvatar3D(options = {}) {
     nodPulse: 0,
     velNod: 0,
     lastTime: performance.now(),
+    lastRenderTime: 0,
     elapsed: 0
   };
 
   window.addEventListener(
     'pointermove',
     (e) => {
+      // Touch swipes scroll the page rather than steering a hover cursor
+      if (e.pointerType === 'touch') return;
       const vw = window.innerWidth || 1;
       const vh = window.innerHeight || 1;
       state.targetX = Math.max(-1, Math.min(1, (e.clientX / vw) * 2 - 1));
@@ -349,24 +387,27 @@ export function initHeroAvatar3D(options = {}) {
     state.targetY = 0;
   });
 
-  window.addEventListener('pointerdown', (e) => {
-    if (window.scrollY > window.innerHeight * 0.5 || document.body.classList.contains('lightbox-open')) {
-      return;
-    }
-    const rect = container.getBoundingClientRect();
-    const dx = e.clientX - (rect.left + rect.width * 0.5);
-    const dy = e.clientY - (rect.top + rect.height * 0.48);
-    const hitRadius = Math.min(rect.width, rect.height) * 0.34;
-    if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-      state.velNod = 4.6;
-    }
-  });
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (window.scrollY > window.innerHeight * 0.5 || document.body.classList.contains('lightbox-open')) {
+        return;
+      }
+      const rect = container.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width * 0.5);
+      const dy = e.clientY - (rect.top + rect.height * 0.48);
+      const hitRadius = Math.min(rect.width, rect.height) * 0.34;
+      if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+        state.velNod = 4.6;
+      }
+    },
+    { passive: true }
+  );
 
-  let rigGroup = null;
-  let materialUniformsList = [];
-  let mixer = null;
-  let rafId = null;
-  let modelLoadStarted = false;
+  const getPastHeroCutoff = () => {
+    // On mobile, Featured Works completely covers the Hero by ~1.02*vh (vs ~1.55*vh on desktop)
+    return window.innerHeight * (isCoarseMobile() ? 1.02 : 1.55);
+  };
 
   const startModelLoad = () => {
     if (modelLoadStarted) return;
@@ -395,10 +436,16 @@ export function initHeroAvatar3D(options = {}) {
     window.location.hash === '#contact' ||
     window.location.hash === '#featured-works';
 
-  const syncHeroVisibility = () => {
-    const pastHero = window.scrollY > window.innerHeight * 1.55;
+  const resumeRenderLoopIfVisible = () => {
+    const pastHero = window.scrollY > getPastHeroCutoff();
     document.body.classList.toggle('is-past-hero', pastHero);
-    if (!pastHero && !document.hidden && !document.body.classList.contains('lightbox-open')) {
+    if (
+      !pastHero &&
+      !isMobileScrolling &&
+      !isTouchDown &&
+      !document.hidden &&
+      !document.body.classList.contains('lightbox-open')
+    ) {
       if (isDeepAnchor && !modelLoadStarted && window.scrollY < window.innerHeight * 1.9) {
         startModelLoad();
       }
@@ -408,6 +455,58 @@ export function initHeroAvatar3D(options = {}) {
       }
     }
   };
+
+  const pauseMobileWebGLBriefly = () => {
+    isMobileScrolling = true;
+    clearTimeout(mobileScrollResumeTimer);
+    mobileScrollResumeTimer = setTimeout(() => {
+      isMobileScrolling = false;
+      resumeRenderLoopIfVisible();
+    }, 260);
+  };
+
+  const syncHeroVisibility = () => {
+    const pastHero = window.scrollY > getPastHeroCutoff();
+    document.body.classList.toggle('is-past-hero', pastHero);
+
+    // On mobile, pause WebGL re-rasterization mid-scroll while the already-rendered full-clarity
+    // canvas glides smoothly on the GPU compositor; resume immediately once touch scroll settles.
+    if (isCoarseMobile() && rigGroup && !pastHero && window.scrollY > 2) {
+      pauseMobileWebGLBriefly();
+      return;
+    }
+
+    resumeRenderLoopIfVisible();
+  };
+
+  // Pause mobile WebGL immediately on touchmove so finger-dragging never competes with 1.81M-tri GPU draws
+  window.addEventListener(
+    'touchmove',
+    () => {
+      if (!isCoarseMobile() || !rigGroup) return;
+      isTouchDown = true;
+      pauseMobileWebGLBriefly();
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    'touchend',
+    () => {
+      if (!isTouchDown) return;
+      isTouchDown = false;
+      pauseMobileWebGLBriefly();
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    'touchcancel',
+    () => {
+      if (!isTouchDown) return;
+      isTouchDown = false;
+      pauseMobileWebGLBriefly();
+    },
+    { passive: true }
+  );
 
   if (isDeepAnchor) {
     onReady?.();
@@ -422,13 +521,15 @@ export function initHeroAvatar3D(options = {}) {
     window.addEventListener('scroll', syncHeroVisibility, { passive: true });
   }
 
-  document.addEventListener('visibilitychange', syncHeroVisibility);
+  document.addEventListener('visibilitychange', resumeRenderLoopIfVisible);
 
   function animate(now) {
     if (
       document.hidden ||
+      isMobileScrolling ||
+      isTouchDown ||
       document.body.classList.contains('lightbox-open') ||
-      window.scrollY > window.innerHeight * 1.55
+      window.scrollY > getPastHeroCutoff()
     ) {
       rafId = null;
       return;
@@ -436,11 +537,22 @@ export function initHeroAvatar3D(options = {}) {
 
     rafId = requestAnimationFrame(animate);
 
+    if (!rigGroup) return;
+
+    // On mobile at gentle idle float (no active tap-nod), pace redraws at ~30fps
+    // so the 1.81M-triangle avatar keeps 100% full visual clarity with half the mobile GPU load.
+    const mobileIdle =
+      isCoarseMobile() &&
+      Math.abs(state.nodPulse) < 0.004 &&
+      Math.abs(state.velNod) < 0.02;
+    if (mobileIdle && state.lastRenderTime && now - state.lastRenderTime < 32) {
+      return;
+    }
+    state.lastRenderTime = now;
+
     const dt = Math.min((now - state.lastTime) / 1000, 0.05);
     state.lastTime = now;
     state.elapsed += dt;
-
-    if (!rigGroup) return;
 
     if (mixer) {
       mixer.update(dt);
