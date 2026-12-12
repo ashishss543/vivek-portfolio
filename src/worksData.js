@@ -120,20 +120,20 @@ export const FEATURED_WORKS = [
   {
     id: 'bts-video',
     index: '07',
-    title: 'BTS VIDEO',
-    shortTitle: 'BTS VIDEO',
-    category: 'BEHIND THE FRAME',
+    title: 'BTS REEL',
+    shortTitle: 'BTS REEL',
+    category: 'BTS',
     format: '9:16 VERTICAL • FULL HD',
-    runtime: '00:48',
+    runtime: '00:45',
     width: 1080,
     height: 1920,
     orientation: 'vertical',
-    vimeoId: '1251601667',
+    vimeoId: '1254740044',
     embedBase:
-      'https://player.vimeo.com/video/1251601667?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
-    vimeoTitle: 'BTS Video',
+      'https://player.vimeo.com/video/1254740044?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479',
+    vimeoTitle: 'Video-31503',
     thumbnail:
-      'https://i.vimeocdn.com/video/2232513359-adc57cfd7a29e5cb6d96c69ccba23c32199bc333a69c52c6003d6f14b43684fc-d_1280?region=us',
+      'https://i.vimeocdn.com/video/2236656207-0d856de9121e722bd80c436355df5a50ec8c54e68847d74bfef87859f69a6e5b-d_1280?region=us',
     role: 'Director of Photography'
   }
 ];
