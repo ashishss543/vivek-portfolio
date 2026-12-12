@@ -14,32 +14,12 @@ export const WORK_CATEGORIES = [
     "unitLabel": "films",
     "subtitle": "Launches, exhibitions & live nights.",
     "tagline": "Launches, exhibitions, hospitality pop-ups, and live cultural evenings.",
-    "coverImage": "https://i.vimeocdn.com/video/2232570807-6df108bf42f3159bdfb6bd1d4f07d495324813ce6bb8255ce5c6126e7caee2f5-d_1280?region=us",
-    "coverAlt": "Events — The Opener live event film",
+    "coverImage": "https://i.vimeocdn.com/video/2232570467-8653987d54be4abec2f9ccc9e245c202e8e45241795f47465fdb8cdb0234b027-d_1280?region=us",
+    "coverAlt": "Events — Dram Club Balvenie event film",
     "items": [
       {
-        "id": "the-opener",
-        "index": "01",
-        "type": "video",
-        "title": "THE OPENER",
-        "shortTitle": "THE OPENER",
-        "category": "EVENTS",
-        "subLabel": "EVENT FILM",
-        "format": "9:16 VERTICAL • FULL HD",
-        "runtime": "00:21",
-        "width": 1080,
-        "height": 1920,
-        "orientation": "vertical",
-        "vimeoId": "1251646863",
-        "embedBase": "https://player.vimeo.com/video/1251646863?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
-        "vimeoTitle": "The Opener",
-        "thumbnail": "https://i.vimeocdn.com/video/2232570807-6df108bf42f3159bdfb6bd1d4f07d495324813ce6bb8255ce5c6126e7caee2f5-d_1280?region=us",
-        "role": "Director of Photography",
-        "caption": "High-energy event opener capturing atmosphere, crowd rhythm, and opening-night electricity."
-      },
-      {
         "id": "dram-club-balvenie",
-        "index": "02",
+        "index": "01",
         "type": "video",
         "title": "DRAM CLUB — BALVENIE",
         "shortTitle": "DRAM CLUB — BALVENIE",
@@ -59,7 +39,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "food-stories-vero-x-superbrew",
-        "index": "03",
+        "index": "02",
         "type": "video",
         "title": "FOOD STORIES — VERO X SUPERBREW",
         "shortTitle": "VERO X SUPERBREW",
@@ -79,7 +59,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "waarsa-15-aug-event",
-        "index": "04",
+        "index": "03",
         "type": "video",
         "title": "WAARSA — 15 AUG EVENT",
         "shortTitle": "WAARSA — 15 AUG",
@@ -99,7 +79,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "dram-club-event",
-        "index": "05",
+        "index": "04",
         "type": "video",
         "title": "DRAM CLUB EVENT",
         "shortTitle": "DRAM CLUB EVENT",
@@ -119,7 +99,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "bodega-39-x-luca-bar-takeover",
-        "index": "06",
+        "index": "05",
         "type": "video",
         "title": "BODEGA 39 X LUCA — BAR TAKEOVER",
         "shortTitle": "BODEGA 39 X LUCA",
@@ -139,7 +119,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "anjj-inks-bacardi-event",
-        "index": "07",
+        "index": "06",
         "type": "video",
         "title": "ANJJ INKS — BACARDI EVENT",
         "shortTitle": "ANJJ INKS BACARDI",
@@ -159,7 +139,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "anj-launch-event",
-        "index": "08",
+        "index": "07",
         "type": "video",
         "title": "ANJ LAUNCH EVENT",
         "shortTitle": "ANJ LAUNCH EVENT",
@@ -179,7 +159,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "amelia-event-video",
-        "index": "09",
+        "index": "08",
         "type": "video",
         "title": "AMELIA — EVENT VIDEO",
         "shortTitle": "AMELIA EVENT",
@@ -198,7 +178,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "bpb-event",
-        "index": "10",
+        "index": "09",
         "type": "video",
         "title": "BPB EVENT",
         "shortTitle": "BPB EVENT",
@@ -217,7 +197,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "boardwalk-x-strangers",
-        "index": "11",
+        "index": "10",
         "title": "BOARDWALK X STRANGERS",
         "shortTitle": "BOARDWALK X STRANGERS",
         "category": "EVENTS",
@@ -236,7 +216,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "world-tequila-day",
-        "index": "12",
+        "index": "11",
         "title": "WORLD TEQUILA DAY",
         "shortTitle": "WORLD TEQUILA DAY",
         "category": "EVENTS",
@@ -255,7 +235,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "kids-india-video-2",
-        "index": "13",
+        "index": "12",
         "type": "video",
         "title": "KIDS INDIA",
         "shortTitle": "KIDS INDIA",
@@ -274,7 +254,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "inoor-video",
-        "index": "14",
+        "index": "13",
         "type": "video",
         "title": "INOOR",
         "shortTitle": "INOOR",
@@ -293,7 +273,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "palm-regal",
-        "index": "15",
+        "index": "14",
         "title": "PALM REGAL",
         "shortTitle": "PALM REGAL",
         "category": "EVENTS",
@@ -313,7 +293,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "the-friendship-tech-video",
-        "index": "16",
+        "index": "15",
         "title": "THE FRIENDSHIP TECH VIDEO",
         "shortTitle": "FRIENDSHIP TECH",
         "category": "EVENTS",
@@ -333,7 +313,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "abg-f5-aftermovie",
-        "index": "17",
+        "index": "16",
         "type": "video",
         "title": "ABG — F5 AFTERMOVIE",
         "shortTitle": "ABG F5 AFTERMOVIE",
