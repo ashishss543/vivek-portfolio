@@ -3,6 +3,104 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// 23 unique client & brand logos processed from public/Logos into crisp transparent ivory WebP/SVG
+const BRAND_LOGOS = [
+  { name: 'Tommy Hilfiger', src: '/assets/brand-logos/tommy-hilfiger.webp', scale: 0.7, w: 460, h: 27 },
+  { name: 'Helios', src: '/assets/brand-logos/helios.webp', scale: 0.78, w: 460, h: 72 },
+  { name: 'Cover It Up', src: '/assets/brand-logos/cover-it-up.webp', scale: 0.88, w: 348, h: 68 },
+  { name: 'Palm Regal', src: '/assets/brand-logos/palm-regal.webp', scale: 1.32, w: 89, h: 120 },
+  { name: 'Vinayak House of Silver', src: '/assets/brand-logos/vinayak-house-of-silver.svg', scale: 1.12, w: 268, h: 120 },
+  { name: 'Bagline', src: '/assets/brand-logos/bagline.webp', scale: 0.68, w: 460, h: 57 },
+  { name: 'Detailing Devils', src: '/assets/brand-logos/detailing-devils.webp', scale: 0.9, w: 460, h: 95 },
+  { name: 'Youneek Pro Science', src: '/assets/brand-logos/youneek.webp', scale: 1.24, w: 149, h: 120 },
+  { name: 'Ubeau Advanced Aesthetics', src: '/assets/brand-logos/ubeau.webp', scale: 0.96, w: 226, h: 67 },
+  { name: 'Roicurv', src: '/assets/brand-logos/roicurv.webp', scale: 0.72, w: 460, h: 80 },
+  { name: 'Aveti Learning', src: '/assets/brand-logos/aveti-learning.webp', scale: 1.06, w: 311, h: 120 },
+  { name: 'Davik', src: '/assets/brand-logos/davik.webp', scale: 1.24, w: 99, h: 120 },
+  { name: 'Chef Guntas', src: '/assets/brand-logos/chef-guntas.webp', scale: 1.16, w: 284, h: 120 },
+  { name: 'EzeRx', src: '/assets/brand-logos/ezerx.webp', scale: 0.96, w: 380, h: 120 },
+  { name: 'Haastika', src: '/assets/brand-logos/haastika.webp', scale: 1.04, w: 304, h: 120 },
+  { name: 'Ritu', src: '/assets/brand-logos/ritu.webp', scale: 0.92, w: 275, h: 120 },
+  { name: 'EeVe', src: '/assets/brand-logos/eeve.webp', scale: 1.18, w: 91, h: 120 },
+  { name: 'Surfing Monkey', src: '/assets/brand-logos/surfing-monkey.webp', scale: 1.18, w: 173, h: 120 },
+  { name: 'Clinilogic', src: '/assets/brand-logos/clinilogic.webp', scale: 1.22, w: 112, h: 120 },
+  { name: 'Fabclaws by Sushree', src: '/assets/brand-logos/fabclaws.webp', scale: 0.88, w: 383, h: 120 },
+  { name: 'Lecture Notes', src: '/assets/brand-logos/lecture-notes.webp', scale: 0.92, w: 120, h: 40 },
+  { name: 'Startup Odisha', src: '/assets/brand-logos/startup-odisha.webp', scale: 1.04, w: 276, h: 95 },
+  { name: 'Abimilano', src: '/assets/brand-logos/abimilano.webp', scale: 0.82, w: 203, h: 46 }
+];
+
+/**
+ * Hydrates the Framer-style infinite brand marquee strip inside #about
+ * and pauses CSS animation whenever scrolled out of view for zero idle GPU cost.
+ */
+function initBrandMarquee(reducedMotion) {
+  const band = document.getElementById('about-brands-band');
+  const viewport = document.getElementById('about-marquee-viewport');
+  const trackA = document.getElementById('about-marquee-track-a');
+  const trackB = document.getElementById('about-marquee-track-b');
+  if (!band || !viewport || !trackA || !trackB) return;
+
+  const buildItemsMarkup = (isDuplicate) =>
+    BRAND_LOGOS.map(
+      (logo) => `
+      <li class="about-marquee-item">
+        <img
+          src="${logo.src}"
+          alt="${isDuplicate ? '' : logo.name}"
+          class="about-marquee-logo"
+          style="--logo-scale: ${logo.scale};"
+          width="${logo.w}"
+          height="${logo.h}"
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+        />
+      </li>
+    `
+    ).join('');
+
+  trackA.innerHTML = buildItemsMarkup(false);
+  trackB.innerHTML = buildItemsMarkup(true);
+
+  if (!reducedMotion) {
+    gsap.fromTo(
+      band,
+      { opacity: 0, y: 24 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: band,
+          start: 'top 90%',
+          once: true
+        }
+      }
+    );
+
+    if ('IntersectionObserver' in window) {
+      let isBandInView = false;
+      const syncPause = () => {
+        viewport.classList.toggle('is-marquee-paused', !isBandInView || document.hidden);
+      };
+
+      viewport.classList.add('is-marquee-paused');
+      const io = new IntersectionObserver(
+        (entries) => {
+          isBandInView = entries.some((entry) => entry.isIntersecting);
+          syncPause();
+        },
+        { rootMargin: '120px 0px' }
+      );
+      io.observe(band);
+      document.addEventListener('visibilitychange', syncPause);
+    }
+  }
+}
+
 /**
  * Initializes the editorial About section (#about):
  * - Subtle scroll-in reveals for the portrait collage, colossal "about me" typography, and manifesto
@@ -62,6 +160,9 @@ export function initAboutSection() {
       );
     }
   }
+
+  // 1b. Full-bleed Framer-style Brand Marquee Strip
+  initBrandMarquee(reducedMotion);
 
   // 2. Scroll-drawn serpentine "process." SVG timeline (Desktop + Portrait Mobile Roadmaps)
   const processStage = document.getElementById('about-process-stage');

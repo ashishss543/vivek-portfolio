@@ -378,8 +378,10 @@ ul {
 .hero-scroll-cue {
   position: absolute;
   bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -461,8 +463,8 @@ body.is-past-hero .scroll-cue-pulse {
 .hero-portfolio-title-wrapper {
   position: absolute;
   top: 54.5%;
-  left: 50%;
-  transform: translate3d(-50%, -50%, 0);
+  left: 0;
+  transform: translate3d(0, -50%, 0);
   width: 100%;
   display: flex;
   align-items: center;
@@ -471,6 +473,14 @@ body.is-past-hero .scroll-cue-pulse {
   z-index: 10;
   isolation: isolate;
   user-select: none;
+}
+
+.hero-portfolio-title-lift {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .hero-portfolio-canvas {
@@ -1127,16 +1137,17 @@ body.is-past-hero .scroll-cue-pulse {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: clamp(16px, 1.5vw, 22px);
 }
 
 .work-category-card {
   position: relative;
+  grid-column: span 3;
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: clamp(470px, 60vh, 620px);
+  min-height: clamp(330px, 38vh, 420px);
   border-radius: 26px;
   overflow: hidden;
   background: linear-gradient(
@@ -1167,6 +1178,11 @@ body.is-past-hero .scroll-cue-pulse {
 .work-category-card:hover,
 .work-category-card:focus-visible {
   transform: translate3d(0, -6px, 0) scale(1.012);
+}
+
+/* Second row of 7-category Swiss bento: cards 05-07 span 4 of 12 columns each for a flush edge */
+.work-categories-grid .work-category-card:nth-child(n + 5) {
+  grid-column: span 4;
 }
 
 /* Signature Bottom-to-Top Translucent Violet Liquid Glass Fill Wipe */
@@ -1271,8 +1287,8 @@ body.is-past-hero .scroll-cue-pulse {
 }
 
 .work-card-num-wrap {
-  margin-top: clamp(6px, 1vh, 14px);
-  margin-bottom: clamp(24px, 4vh, 42px);
+  margin-top: clamp(4px, 0.8vh, 10px);
+  margin-bottom: clamp(18px, 3vh, 30px);
   pointer-events: none;
   user-select: none;
 }
@@ -1283,7 +1299,7 @@ body.is-past-hero .scroll-cue-pulse {
   display: inline-block;
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 500;
-  font-size: clamp(6rem, 8.8vw, 9.4rem);
+  font-size: clamp(4.6rem, 6.2vw, 7rem);
   line-height: 0.84;
   letter-spacing: -0.04em;
   color: transparent;
@@ -1336,7 +1352,7 @@ body.is-past-hero .scroll-cue-pulse {
 .work-card-title {
   font-family: 'Barlow Condensed', 'Bebas Neue', sans-serif;
   font-weight: 900;
-  font-size: clamp(2.05rem, 2.7vw, 2.95rem);
+  font-size: clamp(1.75rem, 2.25vw, 2.45rem);
   line-height: 0.94;
   letter-spacing: 0.02em;
   color: #FFF3E5;
@@ -1602,6 +1618,16 @@ body.is-past-hero .scroll-cue-pulse {
   gap: clamp(20px, 2.2vw, 32px);
 }
 
+.category-works-grid.is-vertical-grid.is-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 760px;
+  gap: clamp(20px, 2.2vw, 32px);
+}
+
+.category-works-grid.is-vertical-grid.is-cols-1 {
+  grid-template-columns: minmax(0, 360px);
+}
+
 .category-works-grid.is-vertical-grid .category-work-media {
   aspect-ratio: 9 / 14;
 }
@@ -1637,8 +1663,11 @@ body.is-past-hero .scroll-cue-pulse {
 }
 
 @media (max-width: 560px) {
-  .category-works-grid.is-vertical-grid {
+  .category-works-grid.is-vertical-grid,
+  .category-works-grid.is-vertical-grid.is-cols-2,
+  .category-works-grid.is-vertical-grid.is-cols-1 {
     grid-template-columns: 1fr;
+    max-width: none;
   }
 }
 
@@ -2244,6 +2273,151 @@ body.is-past-hero .scroll-cue-pulse {
   color: rgba(255, 243, 229, 0.9);
 }
 
+/* Full-Bleed Framer-Style Brand Marquee Strip */
+.about-brands-band {
+  position: relative;
+  width: 100%;
+  margin-top: clamp(64px, 9.5vh, 114px);
+  --marquee-logo-h: clamp(32px, 3.1vw, 42px);
+  --marquee-gap: clamp(46px, 5.2vw, 80px);
+}
+
+.about-brands-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(18px, 2.4vh, 26px);
+}
+
+.about-brands-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #D8AAE4;
+  box-shadow: 0 0 12px rgba(216, 170, 228, 0.72);
+}
+
+.about-brands-label {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.15rem, 1.55vw, 1.5rem);
+  letter-spacing: 0.01em;
+  color: #D8AAE4;
+}
+
+.about-marquee-shell {
+  position: relative;
+  width: 100%;
+  padding: clamp(24px, 3.4vh, 36px) 0;
+  border-top: 1px solid rgba(255, 243, 229, 0.11);
+  border-bottom: 1px solid rgba(255, 243, 229, 0.11);
+  background: linear-gradient(
+    180deg,
+    rgba(216, 170, 228, 0.03) 0%,
+    rgba(255, 243, 229, 0.012) 50%,
+    rgba(216, 170, 228, 0.025) 100%
+  );
+}
+
+.about-marquee-viewport {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 9%,
+    #000 91%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 9%,
+    #000 91%,
+    transparent 100%
+  );
+}
+
+.about-marquee-track {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--marquee-gap);
+  padding-right: var(--marquee-gap);
+  list-style: none;
+  margin: 0;
+  animation: aboutMarqueeScroll 48s linear infinite;
+  will-change: transform;
+}
+
+.about-marquee-viewport.is-marquee-paused .about-marquee-track {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-marquee-viewport:hover .about-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+.about-marquee-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.about-marquee-logo {
+  display: block;
+  height: calc(var(--marquee-logo-h) * var(--logo-scale, 1));
+  width: auto;
+  max-width: clamp(128px, 14vw, 188px);
+  object-fit: contain;
+  opacity: 0.72;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 0.3s ease, transform 0.35s var(--ease-cinematic);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-marquee-item:hover .about-marquee-logo {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes aboutMarqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .about-marquee-track {
+    animation: none;
+    will-change: auto;
+  }
+
+  #about-marquee-track-b {
+    display: none;
+  }
+}
+
 /* Signature Scroll-Drawn Serpentine "process." Timeline */
 .about-process-stage {
   position: relative;
@@ -2652,8 +2826,15 @@ body.is-past-hero .scroll-cue-pulse {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .work-category-card {
-    min-height: 390px;
+  .work-category-card,
+  .work-categories-grid .work-category-card:nth-child(n + 5) {
+    grid-column: span 1;
+    min-height: 290px;
+  }
+
+  .work-categories-grid .work-category-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    min-height: 220px;
   }
 
   .contact-split {
@@ -2754,7 +2935,7 @@ body.is-past-hero .scroll-cue-pulse {
     min-height: 0;
     display: block;
     overflow-x: auto;
-    overflow-y: visible;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 20px;
     -webkit-overflow-scrolling: touch;
@@ -2767,20 +2948,23 @@ body.is-past-hero .scroll-cue-pulse {
   }
 
   .hparallax-track {
+    height: auto;
     padding-left: 20px;
     padding-right: 20px;
     gap: 14px;
+    transform: none !important;
     will-change: auto;
   }
 
   .hparallax-card {
     width: 82vw;
     max-width: 440px;
+    min-height: 210px;
     height: auto;
     aspect-ratio: 4 / 3;
     scroll-snap-align: center;
     will-change: auto;
-    contain: layout paint style;
+    contain: paint;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.34);
   }
 
@@ -2795,6 +2979,8 @@ body.is-past-hero .scroll-cue-pulse {
   .hparallax-media-layer {
     left: 0;
     width: 100%;
+    transform: none !important;
+    opacity: 1 !important;
     will-change: auto;
   }
 
@@ -2868,8 +3054,11 @@ body.is-past-hero .scroll-cue-pulse {
     gap: 12px;
   }
 
-  .work-category-card {
-    min-height: 196px;
+  .work-category-card,
+  .work-categories-grid .work-category-card:nth-child(n + 5),
+  .work-categories-grid .work-category-card:last-child:nth-child(odd) {
+    grid-column: auto;
+    min-height: 172px;
     border-radius: 22px;
     will-change: auto;
     contain: layout paint style;
@@ -3008,6 +3197,25 @@ body.is-past-hero .scroll-cue-pulse {
 
   .about-bio-para.is-indented {
     text-indent: 2em;
+  }
+
+  .about-brands-band {
+    margin-top: 52px;
+    --marquee-logo-h: 28px;
+    --marquee-gap: 40px;
+  }
+
+  .about-marquee-shell {
+    padding: 20px 0;
+  }
+
+  .about-marquee-track {
+    animation-duration: 38s;
+  }
+
+  .about-marquee-logo {
+    opacity: 0.8;
+    max-width: 132px;
   }
 
   /* Mobile Serpentine Roadmap (Matches Desktop Scroll-Drawn Winding Structure!) */

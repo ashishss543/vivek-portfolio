@@ -108,8 +108,10 @@
 
         <!-- HERO LARGE BOLD TEXT: PORTFOLIO (Exact Netflix Style + MetaballText Effect) -->
         <div class="hero-portfolio-title-wrapper" id="hero-portfolio-title-wrapper">
-          <h2 class="sr-only">PORTFOLIO</h2>
-          <canvas class="hero-portfolio-canvas" id="hero-portfolio-canvas" aria-hidden="true"></canvas>
+          <div class="hero-portfolio-title-lift" id="hero-portfolio-title-lift">
+            <h2 class="sr-only">PORTFOLIO</h2>
+            <canvas class="hero-portfolio-canvas" id="hero-portfolio-canvas" aria-hidden="true"></canvas>
+          </div>
         </div>
 
         <!-- CURSOR-RESPONSIVE 3D AVATAR CENTERPIECE WITH STUDIO BACKLIGHT & HALO ARC -->
@@ -277,7 +279,7 @@
             <h2 class="works-heading">WORK</h2>
           </header>
 
-          <!-- 4 Liquid Glass Subcategory Portal Cards -->
+          <!-- 7 Liquid Glass Category Portal Cards -->
           <div class="work-categories-stage">
             <div class="work-glass-ambient" aria-hidden="true">
               <span class="work-glass-orb is-orb-1"></span>
@@ -347,7 +349,25 @@
             </p>
           </div>
         </div>
+      </div>
 
+      <!-- Full-Bleed Framer-Style Brand Marquee Strip -->
+      <div class="about-brands-band" id="about-brands-band" aria-label="Selected brands and collaborators">
+        <div class="about-container">
+          <div class="about-brands-header">
+            <span class="about-brands-dot" aria-hidden="true"></span>
+            <span class="about-brands-label">brands &amp; collaborators.</span>
+          </div>
+        </div>
+        <div class="about-marquee-shell">
+          <div class="about-marquee-viewport" id="about-marquee-viewport">
+            <ul class="about-marquee-track" id="about-marquee-track-a"></ul>
+            <ul class="about-marquee-track" id="about-marquee-track-b" aria-hidden="true"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-container">
         <!-- Signature Scroll-Drawn Serpentine "process." Timeline -->
         <div class="about-process-stage" id="about-process-stage" aria-label="Creative process">
           <div class="about-process-header">

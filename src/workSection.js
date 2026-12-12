@@ -5,7 +5,7 @@ import { WORK_CATEGORIES } from './workCategoriesData.js';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Renders the 4 typographic Swiss-editorial Work Category cards (ZERO thumbnails)
+ * Renders the 7 typographic Swiss-editorial Work Category cards (ZERO thumbnails)
  * with colossal hollow outline numbers, bottom-to-top liquid wipe fill on hover,
  * smoothly expanding craft descriptions, bottom tags, and a floating circular cursor follower.
  * Clicking any card navigates directly to its dedicated category page (/work/<category>/).

@@ -7,10 +7,13 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        commercials: resolve(__dirname, 'work/commercials/index.html'),
+        events: resolve(__dirname, 'work/events/index.html'),
         foodAndRestaurants: resolve(__dirname, 'work/food-and-restaurants/index.html'),
-        eventsExperiences: resolve(__dirname, 'work/events-experiences/index.html'),
-        behindTheFrame: resolve(__dirname, 'work/behind-the-frame/index.html')
+        swiggyZomatoVideos: resolve(__dirname, 'work/swiggy-zomato-videos/index.html'),
+        recipeVideos: resolve(__dirname, 'work/recipe-videos/index.html'),
+        realEstate: resolve(__dirname, 'work/real-estate/index.html'),
+        bts: resolve(__dirname, 'work/bts/index.html'),
+        productCommercials: resolve(__dirname, 'work/product-commercials/index.html')
       },
       output: {
         manualChunks(id) {

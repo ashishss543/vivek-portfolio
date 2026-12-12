@@ -379,6 +379,29 @@ function stepCard(dir) {
   scrollToCard(baseIdx + dir, true);
 }
 
+function resetTrackForMobile() {
+  const { track, cards } = hp;
+  if (hp.rafId) {
+    cancelAnimationFrame(hp.rafId);
+    hp.rafId = null;
+  }
+  hp.lastAppliedX = 0;
+  hp.currentX = 0;
+  if (track) {
+    track.style.transform = '';
+  }
+  for (let i = 0; i < cards.length; i++) {
+    const card = cards[i];
+    if (card.mediaLayer) {
+      card.mediaLayer.style.transform = '';
+      card.mediaLayer.style.opacity = '';
+      card.lastParallax = undefined;
+      card.lastOp = undefined;
+    }
+  }
+  clearAllCardPreviews();
+}
+
 /**
  * Core 60/120fps Horizontal Parallax CMS animation loop (desktop).
  * On mobile (<= 768px), yields cleanly to native horizontal touch-swipe with zero sticky trap.
@@ -391,20 +414,11 @@ function tickHorizontalParallax(now) {
   }
 
   if (isMobileCarousel()) {
-    if (hp.lastAppliedX !== 0) {
-      hp.lastAppliedX = 0;
-      track.style.transform = '';
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        if (card.mediaLayer) {
-          card.mediaLayer.style.transform = '';
-          card.mediaLayer.style.opacity = '';
-          card.lastParallax = undefined;
-          card.lastOp = undefined;
-        }
-      }
+    if (hp.lastAppliedX !== 0 || (track && track.style.transform)) {
+      resetTrackForMobile();
+    } else {
+      hp.rafId = null;
     }
-    hp.rafId = null;
     syncMobileCarouselState();
     return;
   }
@@ -770,27 +784,38 @@ function initParallaxInteractions() {
   }
 
   // Refresh ScrollTrigger bounds on genuine width/desktop resizes (ignore mobile URL-bar height shifts!)
+  const mobileMq = window.matchMedia?.('(max-width: 768px)');
   let lastResizeW = window.innerWidth;
   let resizeTimer = null;
+
+  const syncBreakpointMode = () => {
+    hp.layout.valid = false;
+    mobileCarouselMetrics.valid = false;
+    hp.lastAppliedX = undefined;
+    if (isMobileCarousel()) {
+      resetTrackForMobile();
+      measureMobileCarousel();
+      syncMobileCarouselState();
+    } else {
+      const vp = document.getElementById('hparallax-viewport');
+      if (vp && vp.scrollLeft !== 0) vp.scrollLeft = 0;
+      measureParallaxLayout();
+      startParallaxLoop();
+    }
+    ScrollTrigger.refresh();
+  };
+
+  if (mobileMq?.addEventListener) {
+    mobileMq.addEventListener('change', syncBreakpointMode);
+  }
+
   window.addEventListener('resize', () => {
     if ((isMobileCarousel() || isCoarseTouchDevice()) && window.innerWidth === lastResizeW) {
       return;
     }
     lastResizeW = window.innerWidth;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      hp.layout.valid = false;
-      mobileCarouselMetrics.valid = false;
-      hp.lastAppliedX = undefined;
-      if (isMobileCarousel()) {
-        measureMobileCarousel();
-        syncMobileCarouselState();
-      } else {
-        measureParallaxLayout();
-        startParallaxLoop();
-      }
-      ScrollTrigger.refresh();
-    }, 120);
+    resizeTimer = setTimeout(syncBreakpointMode, 120);
   });
 }
 
@@ -802,7 +827,7 @@ function initParallaxInteractions() {
  * upward momentum and glides smoothly upward with subtle 3D parallax depth.
  */
 function initHeroToWorkChoreography() {
-  const heroTitle = document.getElementById('hero-portfolio-title-wrapper');
+  const heroTitleLift = document.getElementById('hero-portfolio-title-lift');
   const avatarInner = document.getElementById('hero-avatar-inner');
   const scrollCue = document.getElementById('hero-scroll-cue');
   const worksHeader = document.getElementById('works-header');
@@ -811,10 +836,9 @@ function initHeroToWorkChoreography() {
   if (scrollCue) {
     gsap.fromTo(
       scrollCue,
-      { opacity: 1, xPercent: -50 },
+      { opacity: 1 },
       {
         opacity: 0,
-        xPercent: -50,
         ease: 'power1.out',
         immediateRender: false,
         scrollTrigger: {
@@ -839,13 +863,11 @@ function initHeroToWorkChoreography() {
     }
   });
 
-  if (heroTitle) {
+  if (heroTitleLift) {
     heroLiftTl.fromTo(
-      heroTitle,
-      { xPercent: -50, yPercent: -50, y: 0 },
+      heroTitleLift,
+      { y: 0 },
       {
-        xPercent: -50,
-        yPercent: -50,
         y: () => -window.innerHeight * 0.42,
         duration: 1,
         ease: 'power1.in',

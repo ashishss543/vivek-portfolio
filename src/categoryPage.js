@@ -17,7 +17,7 @@ function initCategoryPage() {
 
   initSmoothScroll();
 
-  const slug = document.body.dataset.workCategory || 'commercials';
+  const slug = document.body.dataset.workCategory || 'events';
   const catIdx = Math.max(0, WORK_CATEGORIES.findIndex((c) => c.id === slug));
   const category = WORK_CATEGORIES[catIdx];
   const nextCategory = WORK_CATEGORIES[(catIdx + 1) % WORK_CATEGORIES.length];
@@ -294,6 +294,10 @@ function initCategoryPage() {
         groupGrid.classList.add('is-vertical-grid');
         if (groupItems.length === 3) {
           groupGrid.classList.add('is-cols-3');
+        } else if (groupItems.length === 2) {
+          groupGrid.classList.add('is-cols-2');
+        } else if (groupItems.length === 1) {
+          groupGrid.classList.add('is-cols-1');
         }
       }
 
@@ -311,6 +315,10 @@ function initCategoryPage() {
       defaultGrid.classList.add('is-vertical-grid');
       if (items.length === 3) {
         defaultGrid.classList.add('is-cols-3');
+      } else if (items.length === 2) {
+        defaultGrid.classList.add('is-cols-2');
+      } else if (items.length === 1) {
+        defaultGrid.classList.add('is-cols-1');
       }
     }
     items.forEach((item, idx) => {
