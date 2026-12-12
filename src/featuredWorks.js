@@ -97,10 +97,10 @@ function buildPreviewEmbedUrl(work, playerId) {
 }
 
 /**
- * Builds the full-quality interactive Vimeo URL (with sound & player controls) for the Cinema Lightbox.
+ * Builds the full-quality interactive Vimeo URL (with sound, seamless loop & no end-screen) for the Cinema Lightbox.
  */
 function buildLightboxEmbedUrl(work) {
-  return `${work.embedBase}&autoplay=1&playsinline=1`;
+  return `${work.embedBase}&autoplay=1&loop=1&playsinline=1&dnt=1&badge=0`;
 }
 
 /**
@@ -178,6 +178,8 @@ function scheduleActiveVideoPreview(activeIdx) {
  * (zero black flash, zero broken frames if autoplay is blocked).
  */
 function initVimeoMessageBridge() {
+  let lastLightboxLoopSeek = 0;
+
   window.addEventListener('message', (event) => {
     if (event.origin !== 'https://player.vimeo.com') return;
 
@@ -191,14 +193,35 @@ function initVimeoMessageBridge() {
     }
     if (!payload || typeof payload !== 'object') return;
 
-    // 1. Lightbox full Vimeo player: ensure immediate playback on ready
+    // 1. Lightbox full Vimeo player: seamless loop & zero "More from..." end-screen overlay
     const lightboxIframe = document.getElementById('lightbox-iframe');
     if (hp.isLightboxOpen && lightboxIframe && lightboxIframe.contentWindow === event.source) {
-      if (payload.event === 'ready') {
-        lightboxIframe.contentWindow.postMessage(
-          JSON.stringify({ method: 'play' }),
+      const post = (method, value) => {
+        lightboxIframe.contentWindow?.postMessage(
+          JSON.stringify(value !== undefined ? { method, value } : { method }),
           'https://player.vimeo.com'
         );
+      };
+
+      if (payload.event === 'ready') {
+        post('setLoop', true);
+        post('addEventListener', 'timeupdate');
+        post('addEventListener', 'ended');
+        post('addEventListener', 'finish');
+        post('play');
+      } else if (payload.event === 'timeupdate') {
+        const dur = Number(payload.data?.duration || 0);
+        const sec = Number(payload.data?.seconds || 0);
+        const now = performance.now();
+        if (dur > 1.5 && sec > 0.5 && dur - sec <= 0.2 && now - lastLightboxLoopSeek > 800) {
+          lastLightboxLoopSeek = now;
+          post('setCurrentTime', 0);
+          post('play');
+        }
+      } else if (payload.event === 'ended' || payload.event === 'finish') {
+        lastLightboxLoopSeek = performance.now();
+        post('setCurrentTime', 0);
+        post('play');
       }
       return;
     }

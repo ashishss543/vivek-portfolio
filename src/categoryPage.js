@@ -8,7 +8,7 @@ import {
 } from './smoothScroll.js';
 
 function buildLightboxEmbedUrl(work) {
-  return `${work.embedBase}&autoplay=1&playsinline=1`;
+  return `${work.embedBase}&autoplay=1&loop=1&playsinline=1&dnt=1&badge=0`;
 }
 
 function initCategoryPage() {
@@ -419,7 +419,8 @@ function initCategoryPage() {
     else if (e.key === 'ArrowRight') stepLightbox(1);
   });
 
-  // Vimeo ready -> autoplay bridge
+  // Vimeo ready -> autoplay + seamless loop guard (prevents "More from..." end-screen overlay)
+  let lastLoopSeek = 0;
   window.addEventListener('message', (event) => {
     if (event.origin !== 'https://player.vimeo.com' || !isLightboxOpen) return;
     let payload = event.data;
@@ -430,8 +431,34 @@ function initCategoryPage() {
         return;
       }
     }
-    if (payload?.event === 'ready' && iframeEl.contentWindow === event.source) {
-      iframeEl.contentWindow.postMessage(JSON.stringify({ method: 'play' }), 'https://player.vimeo.com');
+    if (!payload || typeof payload !== 'object' || iframeEl.contentWindow !== event.source) return;
+
+    const post = (method, value) => {
+      iframeEl.contentWindow?.postMessage(
+        JSON.stringify(value !== undefined ? { method, value } : { method }),
+        'https://player.vimeo.com'
+      );
+    };
+
+    if (payload.event === 'ready') {
+      post('setLoop', true);
+      post('addEventListener', 'timeupdate');
+      post('addEventListener', 'ended');
+      post('addEventListener', 'finish');
+      post('play');
+    } else if (payload.event === 'timeupdate') {
+      const dur = Number(payload.data?.duration || 0);
+      const sec = Number(payload.data?.seconds || 0);
+      const now = performance.now();
+      if (dur > 1.5 && sec > 0.5 && dur - sec <= 0.2 && now - lastLoopSeek > 800) {
+        lastLoopSeek = now;
+        post('setCurrentTime', 0);
+        post('play');
+      }
+    } else if (payload.event === 'ended' || payload.event === 'finish') {
+      lastLoopSeek = performance.now();
+      post('setCurrentTime', 0);
+      post('play');
     }
   });
 

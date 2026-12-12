@@ -3,12 +3,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// 23 unique client & brand logos processed from public/Logos into crisp transparent ivory WebP/SVG
+// 25 unique client & brand logos processed into crisp transparent ivory WebP/SVG
 const BRAND_LOGOS = [
   { name: 'Tommy Hilfiger', src: '/assets/brand-logos/tommy-hilfiger.webp', scale: 0.7, w: 460, h: 27 },
   { name: 'Helios', src: '/assets/brand-logos/helios.webp', scale: 0.78, w: 460, h: 72 },
   { name: 'Cover It Up', src: '/assets/brand-logos/cover-it-up.webp', scale: 0.88, w: 348, h: 68 },
+  { name: "Niru's Kitchen", src: '/assets/brand-logos/nirus-kitchen.webp', scale: 1.2, w: 259, h: 120 },
   { name: 'Palm Regal', src: '/assets/brand-logos/palm-regal.webp', scale: 1.32, w: 89, h: 120 },
+  { name: 'Malgudi South Indian Resto-Cafe', src: '/assets/brand-logos/malgudi.webp', scale: 0.94, w: 339, h: 78 },
   { name: 'Vinayak House of Silver', src: '/assets/brand-logos/vinayak-house-of-silver.svg', scale: 1.12, w: 268, h: 120 },
   { name: 'Bagline', src: '/assets/brand-logos/bagline.webp', scale: 0.68, w: 460, h: 57 },
   { name: 'Detailing Devils', src: '/assets/brand-logos/detailing-devils.webp', scale: 0.9, w: 460, h: 95 },
