@@ -272,28 +272,8 @@ export const WORK_CATEGORIES = [
         "role": "Director of Photography"
       },
       {
-        "id": "palm-regal",
-        "index": "14",
-        "title": "PALM REGAL",
-        "shortTitle": "PALM REGAL",
-        "category": "EVENTS",
-        "format": "16:9 WIDESCREEN • FULL HD",
-        "runtime": "01:30",
-        "width": 1920,
-        "height": 1080,
-        "orientation": "landscape",
-        "vimeoId": "1251613150",
-        "embedBase": "https://player.vimeo.com/video/1251613150?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
-        "vimeoTitle": "palm regal",
-        "thumbnail": "/works/palm-regal-thumb.jpg",
-        "role": "Cinematographer",
-        "type": "video",
-        "subLabel": "EVENT FILM",
-        "wideInGrid": true
-      },
-      {
         "id": "the-friendship-tech-video",
-        "index": "15",
+        "index": "14",
         "title": "THE FRIENDSHIP TECH VIDEO",
         "shortTitle": "FRIENDSHIP TECH",
         "category": "EVENTS",
@@ -313,7 +293,7 @@ export const WORK_CATEGORIES = [
       },
       {
         "id": "abg-f5-aftermovie",
-        "index": "16",
+        "index": "15",
         "type": "video",
         "title": "ABG — F5 AFTERMOVIE",
         "shortTitle": "ABG F5 AFTERMOVIE",
@@ -445,46 +425,8 @@ export const WORK_CATEGORIES = [
             "role": "Director of Photography"
           },
           {
-            "id": "chings-chilli-oil-schezwan",
-            "index": "06",
-            "type": "video",
-            "title": "CHINGS — CHILLI OIL SCHEZWAN",
-            "shortTitle": "CHINGS SCHEZWAN",
-            "category": "FOOD & RESTAURANTS",
-            "subLabel": "FOOD & RESTAURANTS",
-            "format": "16:9 WIDESCREEN • FULL HD",
-            "runtime": "00:26",
-            "width": 1920,
-            "height": 1080,
-            "orientation": "landscape",
-            "vimeoId": "1254340171",
-            "embedBase": "https://player.vimeo.com/video/1254340171?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
-            "vimeoTitle": "Chings - Chilli Oil Schezwan Video",
-            "thumbnail": "https://i.vimeocdn.com/video/2236124359-b8971b6c0e1000d4d447dac1781ac9407b235c2df4ecd254a3029dd16e1d8b29-d_1280?region=us",
-            "role": "Director of Photography"
-          },
-          {
-            "id": "chings-chilli-oil-crunchy-comm",
-            "index": "07",
-            "type": "video",
-            "title": "CHINGS — CHILLI OIL CRUNCHY",
-            "shortTitle": "CHINGS CHILLI OIL",
-            "category": "FOOD & RESTAURANTS",
-            "subLabel": "FOOD & RESTAURANTS",
-            "format": "16:9 WIDESCREEN • FULL HD",
-            "runtime": "00:22",
-            "width": 1920,
-            "height": 1080,
-            "orientation": "landscape",
-            "vimeoId": "1254338871",
-            "embedBase": "https://player.vimeo.com/video/1254338871?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
-            "vimeoTitle": "Chings - Chilli Oil Crunchy Video",
-            "thumbnail": "https://i.vimeocdn.com/video/2236121853-230d8445bcec7db0b427afef76c0fc102d2b39f3ce7cb5898775106b21b92d00-d_1280?region=us",
-            "role": "Director of Photography"
-          },
-          {
             "id": "cray-craft-reel-1",
-            "index": "08",
+            "index": "06",
             "type": "video",
             "title": "CRAY CRAFT — REEL 1",
             "shortTitle": "CRAY CRAFT 1",
@@ -503,7 +445,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "cray-craft-reel-4",
-            "index": "09",
+            "index": "07",
             "type": "video",
             "title": "CRAY CRAFT — REEL 4",
             "shortTitle": "CRAY CRAFT 4",
@@ -522,7 +464,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "flint-cookies",
-            "index": "10",
+            "index": "08",
             "type": "video",
             "title": "FLINT — COOKIES",
             "shortTitle": "FLINT COOKIES",
@@ -541,7 +483,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "inka-dario",
-            "index": "11",
+            "index": "09",
             "type": "video",
             "title": "INKA — DARIO",
             "shortTitle": "INKA DARIO",
@@ -560,7 +502,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "juliana-culinary-mix",
-            "index": "12",
+            "index": "10",
             "type": "video",
             "title": "JULIANA — CULINARY MIX",
             "shortTitle": "JULIANA FOOD",
@@ -579,7 +521,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "fountain-sizzlers-interiors",
-            "index": "13",
+            "index": "11",
             "type": "video",
             "title": "FOUNTAIN SIZZLERS — INTERIORS",
             "shortTitle": "FOUNTAIN SIZZLERS",
@@ -598,7 +540,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "maiz-lifestyle",
-            "index": "14",
+            "index": "12",
             "type": "video",
             "title": "MAIZ — LIFESTYLE",
             "shortTitle": "MAIZ",
@@ -617,7 +559,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "goh-jia-ting-brand",
-            "index": "15",
+            "index": "13",
             "type": "video",
             "title": "GOH JIA TING — BRAND VIDEO",
             "shortTitle": "GOH JIA TING",
@@ -636,7 +578,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "harvest-salad-counter",
-            "index": "16",
+            "index": "14",
             "type": "video",
             "title": "HARVEST — SALAD COUNTER",
             "shortTitle": "HARVEST",
@@ -655,7 +597,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "inka-food",
-            "index": "17",
+            "index": "15",
             "type": "video",
             "title": "INKA — FOOD",
             "shortTitle": "INKA FOOD",
@@ -674,7 +616,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "juliana-ambience",
-            "index": "18",
+            "index": "16",
             "type": "video",
             "title": "JULIANA — AMBIENCE",
             "shortTitle": "JULIANA AMBIENCE",
@@ -693,7 +635,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "ministry-of-naan-food-fr",
-            "index": "19",
+            "index": "17",
             "type": "video",
             "title": "MINISTRY OF NAAN — FOOD",
             "shortTitle": "MINISTRY OF NAAN",
@@ -712,7 +654,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "ministry-of-naan-tandoori-fr",
-            "index": "20",
+            "index": "18",
             "type": "video",
             "title": "MINISTRY OF NAAN — TANDOORI",
             "shortTitle": "TANDOORI",
@@ -731,7 +673,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "nav-chaitanya-experience",
-            "index": "21",
+            "index": "19",
             "type": "video",
             "title": "NAV CHAITANYA — EXPERIENCE & MENU",
             "shortTitle": "NAV CHAITANYA",
@@ -750,7 +692,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "nara-thai-on-the-table",
-            "index": "22",
+            "index": "20",
             "type": "video",
             "title": "NARA THAI — ON THE TABLE",
             "shortTitle": "NARA THAI TABLE",
@@ -769,7 +711,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "ocho-brand-video",
-            "index": "23",
+            "index": "21",
             "type": "video",
             "title": "OCHO — BRAND VIDEO",
             "shortTitle": "OCHO",
@@ -788,7 +730,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "nara-thai-reel",
-            "index": "24",
+            "index": "22",
             "type": "video",
             "title": "NARA THAI",
             "shortTitle": "NARA THAI",
@@ -807,7 +749,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "odishi-women-pakhala",
-            "index": "25",
+            "index": "23",
             "type": "video",
             "title": "ODISHI WOMEN — PAKHALA",
             "shortTitle": "ODISHI WOMEN",
@@ -826,7 +768,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "pepito-vibes",
-            "index": "26",
+            "index": "24",
             "type": "video",
             "title": "PEPITO — VIBES",
             "shortTitle": "PEPITO",
@@ -845,7 +787,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "mokai-food-interiors",
-            "index": "27",
+            "index": "25",
             "type": "video",
             "title": "MOKAI — FOOD & INTERIORS",
             "shortTitle": "MOKAI",
@@ -864,7 +806,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "pomodoro-neighbourhood-pasta-bar-comm",
-            "index": "28",
+            "index": "26",
             "type": "video",
             "title": "POMODORO — NEIGHBOURHOOD PASTA BAR",
             "shortTitle": "POMODORO",
@@ -883,7 +825,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "pomodoro-staff-centric",
-            "index": "29",
+            "index": "27",
             "type": "video",
             "title": "POMODORO — TEAM & CRAFT",
             "shortTitle": "POMODORO CRAFT",
@@ -902,7 +844,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "royal-china-a-day",
-            "index": "30",
+            "index": "28",
             "type": "video",
             "title": "A DAY AT ROYAL CHINA",
             "shortTitle": "ROYAL CHINA",
@@ -921,7 +863,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "silver-train-interiors",
-            "index": "31",
+            "index": "29",
             "type": "video",
             "title": "SILVER TRAIN — INTERIORS",
             "shortTitle": "SILVER TRAIN",
@@ -940,7 +882,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "supa-san-food",
-            "index": "32",
+            "index": "30",
             "type": "video",
             "title": "SUPA SAN — FOOD",
             "shortTitle": "SUPA SAN",
@@ -959,7 +901,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "ambience-film",
-            "index": "33",
+            "index": "31",
             "type": "video",
             "title": "AMBIENCE",
             "shortTitle": "AMBIENCE",
@@ -978,7 +920,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "tanjore-tiffin-room-brand",
-            "index": "34",
+            "index": "32",
             "type": "video",
             "title": "TANJORE TIFFIN ROOM — BRAND VIDEO",
             "shortTitle": "TANJORE TIFFIN ROOM",
@@ -997,7 +939,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "tanjore-tiffin-room-interiors",
-            "index": "35",
+            "index": "33",
             "type": "video",
             "title": "TANJORE TIFFIN ROOM — INTERIORS",
             "shortTitle": "TANJORE INTERIORS",
@@ -1016,7 +958,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "tanjore-tiffin-room-corners",
-            "index": "36",
+            "index": "34",
             "type": "video",
             "title": "TANJORE TIFFIN ROOM — CORNERS",
             "shortTitle": "TANJORE CORNERS",
@@ -1035,7 +977,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "enjoying-a-speakeasy",
-            "index": "37",
+            "index": "35",
             "type": "video",
             "title": "ENJOYING A SPEAKEASY",
             "shortTitle": "SPEAKEASY GUIDE",
@@ -1054,7 +996,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "how-not-to-look-like-an-idiot-at-a-bar",
-            "index": "38",
+            "index": "36",
             "type": "video",
             "title": "HOW NOT TO LOOK LIKE AN IDIOT AT A BAR",
             "shortTitle": "BAR ETIQUETTE",
@@ -1073,7 +1015,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "guide-to-surviving-your-first-date",
-            "index": "39",
+            "index": "37",
             "type": "video",
             "title": "GUIDE TO SURVIVING YOUR FIRST DATE",
             "shortTitle": "FIRST DATE GUIDE",
@@ -1092,7 +1034,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "who-is-amelia",
-            "index": "40",
+            "index": "38",
             "type": "video",
             "title": "WHO IS AMELIA",
             "shortTitle": "WHO IS AMELIA",
@@ -1111,7 +1053,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-alba-neighbourhood",
-            "index": "41",
+            "index": "39",
             "type": "video",
             "title": "ALBA — NEIGHBOURHOOD",
             "shortTitle": "ALBA NEIGHBOURHOOD",
@@ -1130,7 +1072,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-alba-week-one",
-            "index": "42",
+            "index": "40",
             "title": "ALBA PASTA BAR — WEEK ONE",
             "shortTitle": "ALBA PASTA BAR",
             "category": "FOOD & RESTAURANTS",
@@ -1149,7 +1091,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-downtown-29-brand-video",
-            "index": "43",
+            "index": "41",
             "type": "video",
             "title": "DOWNTOWN 29 — BRAND VIDEO",
             "shortTitle": "DOWNTOWN 29",
@@ -1168,7 +1110,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-duckpin-cocktails-bistro",
-            "index": "44",
+            "index": "42",
             "type": "video",
             "title": "DUCKPIN — COCKTAILS BISTRO",
             "shortTitle": "DUCKPIN COCKTAILS",
@@ -1187,7 +1129,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-duckpin-vibe-check",
-            "index": "45",
+            "index": "43",
             "type": "video",
             "title": "DUCKPIN — VIBE CHECK",
             "shortTitle": "DUCKPIN VIBE CHECK",
@@ -1206,7 +1148,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-four-seasons-high-tea",
-            "index": "46",
+            "index": "44",
             "type": "video",
             "title": "FOUR SEASONS — HIGH TEA",
             "shortTitle": "FOUR SEASONS HIGH TEA",
@@ -1225,7 +1167,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-mercii-afternoon-table",
-            "index": "47",
+            "index": "45",
             "type": "video",
             "title": "MERCII — AFTERNOON TABLE",
             "shortTitle": "MERCII AFTERNOON TABLE",
@@ -1244,7 +1186,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-pincode-drinks-interior",
-            "index": "48",
+            "index": "46",
             "type": "video",
             "title": "PINCODE — DRINKS & INTERIOR",
             "shortTitle": "PINCODE DRINKS",
@@ -1263,7 +1205,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-pincode-food-timeline",
-            "index": "49",
+            "index": "47",
             "type": "video",
             "title": "PINCODE — FOOD TIMELINE",
             "shortTitle": "PINCODE FOOD TIMELINE",
@@ -1282,7 +1224,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-sorena",
-            "index": "50",
+            "index": "48",
             "type": "video",
             "title": "SORENA",
             "shortTitle": "SORENA",
@@ -1301,7 +1243,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-the-opener",
-            "index": "51",
+            "index": "49",
             "type": "video",
             "title": "THE OPENER",
             "shortTitle": "THE OPENER",
@@ -1320,7 +1262,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-mawa-khaja-with-nauheed",
-            "index": "52",
+            "index": "50",
             "type": "video",
             "title": "MAWA KHAJA WITH NAUHEED",
             "shortTitle": "MAWA KHAJA",
@@ -1339,7 +1281,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-vo-video-1",
-            "index": "53",
+            "index": "51",
             "type": "video",
             "title": "VO — VIDEO 1",
             "shortTitle": "VO — VIDEO 1",
@@ -1358,7 +1300,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "food-christmas-campaign-01",
-            "index": "54",
+            "index": "52",
             "type": "video",
             "title": "CHRISTMAS CAMPAIGN 01",
             "shortTitle": "CHRISTMAS CAMPAIGN 01",
@@ -1377,7 +1319,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "food-christmas-campaign-02",
-            "index": "55",
+            "index": "53",
             "type": "video",
             "title": "CHRISTMAS CAMPAIGN 02",
             "shortTitle": "CHRISTMAS CAMPAIGN 02",
@@ -1396,7 +1338,7 @@ export const WORK_CATEGORIES = [
           },
           {
             "id": "restaurants-fb-mezcalita-new-neighbourhood",
-            "index": "56",
+            "index": "54",
             "type": "video",
             "title": "MEZCALITA — NEW NEIGHBOURHOOD",
             "shortTitle": "MEZCALITA",
@@ -1872,6 +1814,44 @@ export const WORK_CATEGORIES = [
         "embedBase": "https://player.vimeo.com/video/1254614233?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
         "vimeoTitle": "Tata Sampann - Trail Mix",
         "thumbnail": "https://i.vimeocdn.com/video/2236491558-9d4c44f2d64f22ba8f1ce6e9ea4ed67994320170eefd4d0898430e90a132f1eb-d_1280?region=us",
+        "role": "Director of Photography"
+      },
+      {
+        "id": "chings-chilli-oil-schezwan",
+        "index": "05",
+        "type": "video",
+        "title": "CHINGS — CHILLI OIL SCHEZWAN",
+        "shortTitle": "CHINGS SCHEZWAN",
+        "category": "PRODUCT COMMERCIALS",
+        "subLabel": "PRODUCT COMMERCIALS",
+        "format": "16:9 WIDESCREEN • FULL HD",
+        "runtime": "00:26",
+        "width": 1920,
+        "height": 1080,
+        "orientation": "landscape",
+        "vimeoId": "1254340171",
+        "embedBase": "https://player.vimeo.com/video/1254340171?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
+        "vimeoTitle": "Chings - Chilli Oil Schezwan Video",
+        "thumbnail": "https://i.vimeocdn.com/video/2236124359-b8971b6c0e1000d4d447dac1781ac9407b235c2df4ecd254a3029dd16e1d8b29-d_1280?region=us",
+        "role": "Director of Photography"
+      },
+      {
+        "id": "chings-chilli-oil-crunchy-comm",
+        "index": "06",
+        "type": "video",
+        "title": "CHINGS — CHILLI OIL CRUNCHY",
+        "shortTitle": "CHINGS CHILLI OIL",
+        "category": "PRODUCT COMMERCIALS",
+        "subLabel": "PRODUCT COMMERCIALS",
+        "format": "16:9 WIDESCREEN • FULL HD",
+        "runtime": "00:22",
+        "width": 1920,
+        "height": 1080,
+        "orientation": "landscape",
+        "vimeoId": "1254338871",
+        "embedBase": "https://player.vimeo.com/video/1254338871?title=0&byline=0&portrait=0&autopause=0&player_id=0&app_id=58479",
+        "vimeoTitle": "Chings - Chilli Oil Crunchy Video",
+        "thumbnail": "https://i.vimeocdn.com/video/2236121853-230d8445bcec7db0b427afef76c0fc102d2b39f3ce7cb5898775106b21b92d00-d_1280?region=us",
         "role": "Director of Photography"
       }
     ]
